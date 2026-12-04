@@ -49,12 +49,12 @@ const statusClass = (status: TrainerApplicationListItem['status']) => {
         <PagePanel class="space-y-4">
             <p
                 v-if="applications.length === 0"
-                class="text-muted-foreground border border-border px-4 py-8 text-center text-sm"
+                class="border border-border px-4 py-8 text-center text-sm text-muted-foreground"
             >
                 Вы ещё не отправляли заявок.
                 <Link
                     :href="applicationCreate()"
-                    class="text-primary ml-1 underline"
+                    class="ml-1 text-primary underline"
                 >
                     Создать первую
                 </Link>
@@ -71,16 +71,11 @@ const statusClass = (status: TrainerApplicationListItem['status']) => {
                 >
                     <div class="min-w-0 space-y-1">
                         <p class="font-medium">{{ item.title }}</p>
-                        <p class="text-muted-foreground text-xs">
+                        <p class="text-xs text-muted-foreground">
                             {{ item.description }}
                         </p>
-                        <p
-                            class="text-xs"
-                            :class="statusClass(item.status)"
-                        >
-                            {{
-                                trainerApplicationStatusLabel[item.status]
-                            }}
+                        <p class="text-xs" :class="statusClass(item.status)">
+                            {{ trainerApplicationStatusLabel[item.status] }}
                             · {{ formatDate(item.created_at) }}
                         </p>
                     </div>

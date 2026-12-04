@@ -14,17 +14,20 @@ import { index as adminIndex } from '@/routes/admin';
 import { home, login, register } from '@/routes';
 import { index as news } from '@/routes/news';
 import { index as trainers } from '@/routes/trainers';
-import type { LinkComponentBaseProps } from '@inertiajs/core';
+import type { InertiaLinkProps } from '@inertiajs/vue3';
 
 const page = usePage();
 const auth = computed(() => page.props.auth);
 const { whenCurrentUrl } = useCurrentUrl();
 
-const navLinkClass = (href: LinkComponentBaseProps['href']) =>
-    [
-        'text-sm transition-colors',
-        whenCurrentUrl(href, 'text-primary font-medium', 'text-muted-foreground hover:text-foreground'),
-    ];
+const navLinkClass = (href: NonNullable<InertiaLinkProps['href']>) => [
+    'text-sm transition-colors',
+    whenCurrentUrl(
+        href,
+        'text-primary font-medium',
+        'text-muted-foreground hover:text-foreground',
+    ),
+];
 </script>
 
 <template>
@@ -39,7 +42,7 @@ const navLinkClass = (href: LinkComponentBaseProps['href']) =>
                 class="group flex items-center gap-2 text-sm font-semibold tracking-tight"
             >
                 <span
-                    class="bg-primary/15 text-primary flex size-8 items-center justify-center rounded-md border border-primary/30 transition group-hover:bg-primary/25"
+                    class="flex size-8 items-center justify-center rounded-md border border-primary/30 bg-primary/15 text-primary transition group-hover:bg-primary/25"
                 >
                     <Swords class="size-4" />
                 </span>
@@ -50,8 +53,12 @@ const navLinkClass = (href: LinkComponentBaseProps['href']) =>
             </Link>
 
             <nav class="hidden items-center gap-8 sm:flex">
-                <Link :href="home()" :class="navLinkClass(home())">Главная</Link>
-                <Link :href="news()" :class="navLinkClass(news())">Новости</Link>
+                <Link :href="home()" :class="navLinkClass(home())"
+                    >Главная</Link
+                >
+                <Link :href="news()" :class="navLinkClass(news())"
+                    >Новости</Link
+                >
                 <Link :href="trainers()" :class="navLinkClass(trainers())">
                     Тренажёры
                 </Link>
@@ -80,18 +87,22 @@ const navLinkClass = (href: LinkComponentBaseProps['href']) =>
                 <template v-else>
                     <Link
                         :href="login()"
-                        class="text-muted-foreground hidden text-sm hover:text-foreground sm:inline"
+                        class="hidden text-sm text-muted-foreground hover:text-foreground sm:inline"
                     >
                         Вход
                     </Link>
-                    <Button as-child size="sm" class="shadow-sm shadow-primary/20">
+                    <Button
+                        as-child
+                        size="sm"
+                        class="shadow-sm shadow-primary/20"
+                    >
                         <Link :href="register()">Присоединиться</Link>
                     </Button>
                 </template>
 
                 <details class="relative sm:hidden">
                     <summary
-                        class="list-none cursor-pointer rounded-md border border-border p-2 text-muted-foreground"
+                        class="cursor-pointer list-none rounded-md border border-border p-2 text-muted-foreground"
                     >
                         <Menu class="size-5" />
                     </summary>

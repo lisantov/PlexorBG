@@ -10,7 +10,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import type { InertiaFormComponentProps } from '@inertiajs/vue3';
+import type { FormBindingProps } from '@/types/form';
 import type { LinkComponentBaseProps } from '@inertiajs/core';
 
 export type ListSortOption = {
@@ -19,7 +19,7 @@ export type ListSortOption = {
 };
 
 type Props = {
-    form: InertiaFormComponentProps;
+    form: FormBindingProps;
     search: string;
     sort: string;
     sortOptions: ListSortOption[];
@@ -38,7 +38,10 @@ const currentSortLabel = computed(
 
 <template>
     <div class="mb-8 flex flex-wrap items-center gap-3">
-        <Form v-bind="form" class="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+        <Form
+            v-bind="form"
+            class="flex min-w-0 flex-1 flex-wrap items-center gap-3"
+        >
             <input type="hidden" name="sort" :value="sort" />
             <Input
                 type="search"
@@ -47,13 +50,17 @@ const currentSortLabel = computed(
                 class="h-10 min-w-[12rem] flex-1 md:max-w-xl"
                 :default-value="search"
             />
-            <Button type="submit" variant="secondary" class="h-10 shrink-0 px-5">
+            <Button
+                type="submit"
+                variant="secondary"
+                class="h-10 shrink-0 px-5"
+            >
                 Найти
             </Button>
             <Link
                 v-if="search !== ''"
                 :href="resetHref"
-                class="text-muted-foreground shrink-0 text-sm underline hover:text-foreground"
+                class="shrink-0 text-sm text-muted-foreground underline hover:text-foreground"
             >
                 Сбросить
             </Link>
@@ -78,7 +85,7 @@ const currentSortLabel = computed(
                         class="w-full cursor-pointer"
                         :class="
                             sort === option.value
-                                ? 'text-primary font-medium'
+                                ? 'font-medium text-primary'
                                 : ''
                         "
                     >

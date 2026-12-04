@@ -24,7 +24,7 @@ const formatDate = (value: string | null) =>
 <template>
     <li class="space-y-4 px-4 py-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <p class="text-muted-foreground text-xs">
+            <p class="text-xs text-muted-foreground">
                 <span
                     v-if="solution.author"
                     class="font-medium text-foreground"
@@ -36,16 +36,13 @@ const formatDate = (value: string | null) =>
                 :likes_count="solution.likes_count"
                 :liked="solution.liked"
                 :can-like="canInteract"
-                :like-form="
-                    SolutionLikeController.toggle.form(solution.id)
-                "
+                :like-form="SolutionLikeController.toggle.form(solution.id)"
             />
         </div>
 
         <pre
             class="overflow-x-auto rounded-md border border-border bg-muted/30 p-3 font-mono text-xs whitespace-pre-wrap"
-            >{{ solution.code ?? '' }}</pre
-        >
+            >{{ solution.code ?? '' }}</pre>
 
         <div class="space-y-4 border-t border-border pt-4">
             <h3 class="text-sm font-medium">
@@ -58,7 +55,7 @@ const formatDate = (value: string | null) =>
                 :comment-form="commentForm"
                 :can-reply="canInteract"
             />
-            <p v-else class="text-muted-foreground text-sm">
+            <p v-else class="text-sm text-muted-foreground">
                 Пока нет комментариев.
             </p>
 
@@ -86,7 +83,12 @@ const formatDate = (value: string | null) =>
                     placeholder="Текст комментария"
                 />
                 <InputError :message="errors.content" />
-                <Button type="submit" :disabled="processing" size="sm" class="w-fit">
+                <Button
+                    type="submit"
+                    :disabled="processing"
+                    size="sm"
+                    class="w-fit"
+                >
                     Отправить
                 </Button>
             </Form>

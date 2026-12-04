@@ -19,29 +19,55 @@ class Task extends Model
     use HasUuids;
     use Likeable;
 
+    /**
+     * @return MorphMany<Request, $this>
+     */
     public function requests(): MorphMany
     {
         return $this->morphMany(Request::class, 'object');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /**
+     * @return HasMany<Solution, $this>
+     */
     public function solutions(): HasMany
     {
         return $this->hasMany(Solution::class);
     }
 
+    /**
+     * @return HasMany<SolutionSession, $this>
+     */
     public function solutionSessions(): HasMany
     {
         return $this->hasMany(SolutionSession::class);
     }
 
+    /**
+     * @return MorphMany<Commentary, $this>
+     */
     public function comments(): MorphMany
     {
         return $this->morphMany(Commentary::class, 'commentable');
+    }
+
+    public function status(): TaskStatus
+    {
+        $status = $this->getAttribute('status');
+
+        if (! $status instanceof TaskStatus) {
+            throw new \UnexpectedValueException('Task status must be a TaskStatus value.');
+        }
+
+        return $status;
     }
 
     protected function casts(): array

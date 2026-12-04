@@ -61,7 +61,7 @@ import { index as adminIndex } from '@/routes/admin';
 
             <div class="grid gap-2">
                 <Label for="answer">Эталонный ответ</Label>
-                <p class="text-muted-foreground text-xs">
+                <p class="text-xs text-muted-foreground">
                     Не показывается пользователям. Для проверки решений позже.
                 </p>
                 <textarea

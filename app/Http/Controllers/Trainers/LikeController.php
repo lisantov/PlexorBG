@@ -12,7 +12,7 @@ class LikeController extends Controller
 {
     public function toggle(Request $request, Task $task): RedirectResponse
     {
-        if ($task->status !== TaskStatus::APPROVED) {
+        if ($task->status() !== TaskStatus::APPROVED) {
             abort(404);
         }
 

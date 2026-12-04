@@ -21,7 +21,7 @@ const formatDate = (value: string | null) =>
 <template>
     <Link
         :href="show(item.id)"
-        class="group relative block h-full min-h-72 w-full overflow-hidden rounded-2xl border-2 border-border/80 bg-card shadow-lg shadow-black/25 transition hover:border-primary/50 hover:shadow-primary/10 hover:shadow-xl lg:min-h-80"
+        class="group relative block h-full min-h-72 w-full overflow-hidden rounded-2xl border-2 border-border/80 bg-card shadow-lg shadow-black/25 transition hover:border-primary/50 hover:shadow-xl hover:shadow-primary/10 lg:min-h-80"
     >
         <img
             v-if="item.image_url"
@@ -31,7 +31,7 @@ const formatDate = (value: string | null) =>
         />
         <div
             v-else
-            class="from-secondary via-muted/80 to-card absolute inset-0 bg-gradient-to-br"
+            class="absolute inset-0 bg-gradient-to-br from-secondary via-muted/80 to-card"
         />
 
         <div
@@ -45,7 +45,7 @@ const formatDate = (value: string | null) =>
                 {{ formatDate(item.created_at) }}
             </p>
             <h3
-                class="group-hover:text-primary mt-2 line-clamp-3 text-xl font-semibold text-white transition-colors md:text-2xl"
+                class="mt-2 line-clamp-3 text-xl font-semibold text-white transition-colors group-hover:text-primary md:text-2xl"
             >
                 {{ item.title }}
             </h3>

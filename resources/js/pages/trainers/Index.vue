@@ -47,11 +47,7 @@ const user = computed(() => page.props.auth.user);
             description="Задачи на арене — решай, лайкай и обсуждай подходы."
         >
             <template #actions>
-                <Button
-                    v-if="user && !isAdmin"
-                    as-child
-                    variant="outline"
-                >
+                <Button v-if="user && !isAdmin" as-child variant="outline">
                     <Link :href="trainerApplicationsIndex()">Мои заявки</Link>
                 </Button>
                 <Button v-if="user && !isAdmin" as-child>
@@ -77,10 +73,7 @@ const user = computed(() => page.props.auth.user);
             :reset-href="trainersIndex({ query: { sort } })"
         />
 
-        <p
-            v-if="items.length === 0"
-            class="text-muted-foreground text-base"
-        >
+        <p v-if="items.length === 0" class="text-base text-muted-foreground">
             <template v-if="search !== ''">
                 Ничего не найдено по запросу «{{ search }}».
             </template>
@@ -114,19 +107,19 @@ const user = computed(() => page.props.auth.user);
                         <Link
                             v-if="isAdmin"
                             :href="edit(item.id)"
-                            class="text-muted-foreground text-xs underline"
+                            class="text-xs text-muted-foreground underline"
                         >
                             Изменить
                         </Link>
                     </div>
                 </div>
-                <p class="text-muted-foreground mb-4 flex-1 text-sm leading-relaxed">
+                <p
+                    class="mb-4 flex-1 text-sm leading-relaxed text-muted-foreground"
+                >
                     {{ item.description }}
                 </p>
-                <p class="text-muted-foreground text-xs">
-                    <span
-                        v-if="item.comments_count !== undefined"
-                    >
+                <p class="text-xs text-muted-foreground">
+                    <span v-if="item.comments_count !== undefined">
                         {{ item.comments_count }} комм.
                     </span>
                 </p>

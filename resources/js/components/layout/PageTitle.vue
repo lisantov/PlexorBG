@@ -15,7 +15,7 @@ defineProps<{
             </h1>
             <p
                 v-if="description"
-                class="text-muted-foreground mt-2 max-w-2xl text-base leading-relaxed"
+                class="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground"
             >
                 {{ description }}
             </p>

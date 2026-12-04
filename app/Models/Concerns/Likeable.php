@@ -9,6 +9,9 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 trait Likeable
 {
+    /**
+     * @return MorphMany<Like, $this>
+     */
     public function likes(): MorphMany
     {
         return $this->morphMany(Like::class, 'likeable');

@@ -9,6 +9,12 @@ use Illuminate\Support\Facades\DB;
 
 final class TitleSearch
 {
+    /**
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query
+     * @param  literal-string  $column
+     */
     public static function applySql(Builder $query, string $search, string $column = 'title'): void
     {
         $search = trim($search);
@@ -23,8 +29,10 @@ final class TitleSearch
     }
 
     /**
-     * @param  Collection<int, Model>  $items
-     * @return Collection<int, Model>
+     * @template TModel of Model
+     *
+     * @param  Collection<int, TModel>  $items
+     * @return Collection<int, TModel>
      */
     public static function filterCollection(
         Collection $items,
@@ -36,12 +44,14 @@ final class TitleSearch
             return $items;
         }
 
-        return $items
-            ->filter(function ($model) use ($search, $attribute) {
-                $title = $model->{$attribute};
+        $filtered = [];
+        foreach ($items as $model) {
+            $title = $model->{$attribute};
+            if (is_string($title) && mb_stripos($title, $search, 0, 'UTF-8') !== false) {
+                $filtered[] = $model;
+            }
+        }
 
-                return is_string($title) && mb_stripos($title, $search, 0, 'UTF-8') !== false;
-            })
-            ->values();
+        return collect($filtered);
     }
 }

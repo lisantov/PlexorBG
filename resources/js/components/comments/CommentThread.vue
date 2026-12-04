@@ -4,11 +4,11 @@ import { ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import type { CommentNode } from '@/types/comment';
-import type { InertiaFormComponentProps } from '@inertiajs/vue3';
+import type { FormBindingProps } from '@/types/form';
 
 type Props = {
     comments: CommentNode[];
-    commentForm: InertiaFormComponentProps;
+    commentForm: FormBindingProps;
     canReply: boolean;
     depth?: number;
 };
@@ -25,26 +25,27 @@ function toggleReply(id: string) {
 </script>
 
 <template>
-    <ul class="space-y-4" :class="depth > 0 ? 'mt-3 border-l border-border pl-4' : ''">
+    <ul
+        class="space-y-4"
+        :class="depth > 0 ? 'mt-3 border-l border-border pl-4' : ''"
+    >
         <li
             v-for="comment in comments"
             :key="comment.id"
             class="space-y-2 text-sm"
         >
             <div class="space-y-1">
-                <p class="text-muted-foreground text-xs">
+                <p class="text-xs text-muted-foreground">
                     {{ comment.author ?? '—' }}
                     <span v-if="comment.created_at" class="ml-2">
-                        {{
-                            new Date(comment.created_at).toLocaleString()
-                        }}
+                        {{ new Date(comment.created_at).toLocaleString() }}
                     </span>
                 </p>
                 <p class="whitespace-pre-wrap">{{ comment.content }}</p>
                 <button
                     v-if="canReply"
                     type="button"
-                    class="text-muted-foreground text-xs underline"
+                    class="text-xs text-muted-foreground underline"
                     @click="toggleReply(comment.id)"
                 >
                     {{ replyToId === comment.id ? 'Отмена' : 'Ответить' }}

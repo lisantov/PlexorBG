@@ -34,7 +34,9 @@ const postWithCode = (url: string, onSuccess?: () => void) => {
                 busy.value = false;
             },
             onSuccess: (page) => {
-                const payload = page.props.session as SessionPayload | undefined;
+                const payload = page.props.session as
+                    | SessionPayload
+                    | undefined;
                 if (payload) {
                     code.value = payload.code;
                 }
@@ -101,7 +103,7 @@ const resetSolution = () => {
                     <h1 class="text-2xl font-bold tracking-tight lg:text-3xl">
                         {{ trainer.title }}
                     </h1>
-                    <p class="text-muted-foreground text-sm">
+                    <p class="text-sm text-muted-foreground">
                         {{ trainer.description }}
                     </p>
                 </div>

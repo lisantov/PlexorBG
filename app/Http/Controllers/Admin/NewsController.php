@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\News\CreateNews;
+use App\Actions\News\UpdateNews;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreNewsRequest;
 use App\Http\Requests\Admin\UpdateNewsRequest;
 use App\Models\News;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,18 +19,14 @@ class NewsController extends Controller
         return Inertia::render('admin/news/Create');
     }
 
-    public function store(StoreNewsRequest $request): RedirectResponse
+    public function store(StoreNewsRequest $request, CreateNews $createNews): RedirectResponse
     {
-        $imagePath = $request->hasFile('image')
-            ? $this->storeImage($request->file('image'))
-            : null;
-
-        News::query()->create([
-            'author_id' => $request->user()->id,
-            'title' => $request->string('title')->toString(),
-            'content' => $request->string('content')->toString(),
-            'image_path' => $imagePath,
-        ]);
+        $createNews->execute(
+            $request->user(),
+            $request->string('title')->toString(),
+            $request->string('content')->toString(),
+            $request->file('image'),
+        );
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -52,22 +48,15 @@ class NewsController extends Controller
         ]);
     }
 
-    public function update(UpdateNewsRequest $request, News $news): RedirectResponse
+    public function update(UpdateNewsRequest $request, UpdateNews $updateNews, News $news): RedirectResponse
     {
-        $data = [
-            'title' => $request->string('title')->toString(),
-            'content' => $request->string('content')->toString(),
-        ];
-
-        if ($request->boolean('remove_image')) {
-            $this->deleteImage($news->image_path);
-            $data['image_path'] = null;
-        } elseif ($request->hasFile('image')) {
-            $this->deleteImage($news->image_path);
-            $data['image_path'] = $this->storeImage($request->file('image'));
-        }
-
-        $news->update($data);
+        $updateNews->execute(
+            $news,
+            $request->string('title')->toString(),
+            $request->string('content')->toString(),
+            $request->file('image'),
+            $request->boolean('remove_image'),
+        );
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -87,17 +76,5 @@ class NewsController extends Controller
         ]);
 
         return to_route('admin.index', ['tab' => 'news']);
-    }
-
-    private function storeImage(UploadedFile $file): string
-    {
-        return $file->store('news', 'public');
-    }
-
-    private function deleteImage(?string $path): void
-    {
-        if ($path && Storage::disk('public')->exists($path)) {
-            Storage::disk('public')->delete($path);
-        }
     }
 }

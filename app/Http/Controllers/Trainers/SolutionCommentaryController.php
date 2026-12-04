@@ -14,7 +14,7 @@ class SolutionCommentaryController extends Controller
     {
         $solution->loadMissing('task');
 
-        if ($solution->task->status !== TaskStatus::APPROVED) {
+        if ($solution->task->status() !== TaskStatus::APPROVED) {
             abort(404);
         }
 

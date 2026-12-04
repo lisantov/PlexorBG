@@ -2,11 +2,11 @@
 import { Form } from '@inertiajs/vue3';
 import { Heart } from '@lucide/vue';
 import type { LikeMeta } from '@/types/likeable';
-import type { InertiaFormComponentProps } from '@inertiajs/vue3';
+import type { FormBindingProps } from '@/types/form';
 
 type Props = LikeMeta & {
     canLike: boolean;
-    likeForm?: InertiaFormComponentProps;
+    likeForm?: FormBindingProps;
 };
 
 defineProps<Props>();
@@ -21,7 +21,7 @@ defineProps<Props>();
     >
         <button
             type="submit"
-            class="text-muted-foreground inline-flex items-center gap-1 text-xs transition-colors hover:text-foreground"
+            class="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
             :class="liked ? 'text-rose-500 hover:text-rose-500' : ''"
             :title="liked ? 'Убрать лайк' : 'Нравится'"
         >
@@ -31,7 +31,7 @@ defineProps<Props>();
     </Form>
     <span
         v-else
-        class="text-muted-foreground inline-flex items-center gap-1 text-xs"
+        class="inline-flex items-center gap-1 text-xs text-muted-foreground"
         title="Лайки"
     >
         <Heart class="size-3.5" />

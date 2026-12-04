@@ -28,21 +28,33 @@ class Commentary extends Model
         ];
     }
 
+    /**
+     * @return MorphTo<Model, $this>
+     */
     public function commentable(): MorphTo
     {
         return $this->morphTo();
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @return BelongsTo<self, $this>
+     */
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_id');
     }
 
+    /**
+     * @return HasMany<self, $this>
+     */
     public function replies(): HasMany
     {
         return $this->hasMany(self::class, 'parent_id')->latest();
@@ -54,7 +66,7 @@ class Commentary extends Model
      */
     public static function toTree(Collection $comments, ?string $parentId = null): array
     {
-        return $comments
+        return array_values($comments
             ->where('parent_id', $parentId)
             ->sortBy('created_at')
             ->values()
@@ -65,6 +77,6 @@ class Commentary extends Model
                 'created_at' => $comment->created_at?->toIso8601String(),
                 'children' => self::toTree($comments, $comment->id),
             ])
-            ->all();
+            ->all());
     }
 }

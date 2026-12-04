@@ -45,7 +45,7 @@ class HomeController extends Controller
      */
     private function topTrainers(Carbon $since): array
     {
-        return Task::query()
+        return array_values(Task::query()
             ->where('status', TaskStatus::APPROVED)
             ->withCount([
                 'likes as period_likes_count' => fn ($query) => $query->where(
@@ -62,8 +62,8 @@ class HomeController extends Controller
                 'id' => $task->id,
                 'title' => $task->title,
                 'description' => $task->description,
-                'likes_count' => (int) $task->period_likes_count,
+                'likes_count' => (int) $task->getAttribute('period_likes_count'),
             ])
-            ->all();
+            ->all());
     }
 }

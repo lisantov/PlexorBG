@@ -16,16 +16,25 @@ class SolutionSession extends Model
 {
     use HasUuids;
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /**
+     * @return BelongsTo<Task, $this>
+     */
     public function task(): BelongsTo
     {
         return $this->belongsTo(Task::class, 'task_id');
     }
 
+    /**
+     * @return HasMany<Solution, $this>
+     */
     public function solutions(): HasMany
     {
         return $this->hasMany(Solution::class, 'session_id');

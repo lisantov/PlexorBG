@@ -57,7 +57,7 @@ class TrainerController extends Controller
 
     public function show(Request $request, Task $task): Response
     {
-        if ($task->status !== TaskStatus::APPROVED) {
+        if ($task->status() !== TaskStatus::APPROVED) {
             abort(404);
         }
 

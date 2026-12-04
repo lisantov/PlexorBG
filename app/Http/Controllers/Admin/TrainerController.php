@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Trainers\CreateTrainer;
 use App\Enums\TaskStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreTrainerRequest;
@@ -18,17 +19,9 @@ class TrainerController extends Controller
         return Inertia::render('admin/trainers/Create');
     }
 
-    public function store(StoreTrainerRequest $request): RedirectResponse
+    public function store(StoreTrainerRequest $request, CreateTrainer $createTrainer): RedirectResponse
     {
-        Task::query()->create([
-            'user_id' => $request->user()->id,
-            'title' => $request->string('title')->toString(),
-            'description' => $request->string('description')->toString(),
-            'content' => $request->string('content')->toString(),
-            'reference_code' => $request->string('reference_code')->toString(),
-            'answer' => $request->string('answer')->toString(),
-            'status' => TaskStatus::APPROVED,
-        ]);
+        $createTrainer($request->user(), $request->validated(), TaskStatus::APPROVED);
 
         Inertia::flash('toast', [
             'type' => 'success',

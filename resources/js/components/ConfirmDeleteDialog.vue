@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Form } from '@inertiajs/vue3';
-import type { InertiaFormComponentProps } from '@inertiajs/vue3';
+import type { FormBindingProps } from '@/types/form';
 import { ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/dialog';
 
 type Props = {
-    form: InertiaFormComponentProps;
+    form: FormBindingProps;
     title: string;
     description?: string;
     triggerLabel?: string;
@@ -41,11 +41,7 @@ const open = ref(false);
             </Button>
         </DialogTrigger>
         <DialogContent>
-            <Form
-                v-bind="form"
-                v-slot="{ processing }"
-                @success="open = false"
-            >
+            <Form v-bind="form" v-slot="{ processing }" @success="open = false">
                 <DialogHeader>
                     <DialogTitle>{{ title }}</DialogTitle>
                     <DialogDescription>{{ description }}</DialogDescription>

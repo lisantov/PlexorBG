@@ -19,7 +19,9 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
 <template>
     <div class="mx-auto max-w-5xl px-4 py-8">
         <h1 class="mb-6 text-xl font-semibold">Аккаунт</h1>
-        <nav class="mb-8 flex flex-wrap gap-4 border-b border-border pb-4 text-sm">
+        <nav
+            class="mb-8 flex flex-wrap gap-4 border-b border-border pb-4 text-sm"
+        >
             <Link
                 v-for="item in items"
                 :key="toUrl(item.href)"

@@ -28,9 +28,7 @@ type Props = {
 const props = defineProps<Props>();
 
 const rejectApplication = () => {
-    router.post(
-        TrainerApplicationController.reject.url(props.application.id),
-    );
+    router.post(TrainerApplicationController.reject.url(props.application.id));
 };
 
 const formatDate = (value: string | null) =>
@@ -65,37 +63,36 @@ const formatDate = (value: string | null) =>
             </dl>
 
             <div>
-                <p class="text-muted-foreground mb-2 text-xs uppercase tracking-wide">
+                <p
+                    class="mb-2 text-xs tracking-wide text-muted-foreground uppercase"
+                >
                     Условие
                 </p>
                 <pre
-                    class="whitespace-pre-wrap rounded-md border border-border bg-muted/30 p-4 font-sans text-sm"
-                    >{{ application.content }}</pre
-                >
+                    class="rounded-md border border-border bg-muted/30 p-4 font-sans text-sm whitespace-pre-wrap"
+                    >{{ application.content }}</pre>
             </div>
 
             <div>
                 <p
-                    class="text-muted-foreground mb-2 text-xs uppercase tracking-wide"
+                    class="mb-2 text-xs tracking-wide text-muted-foreground uppercase"
                 >
                     Эталонное решение (код)
                 </p>
                 <pre
                     class="overflow-x-auto rounded-md border border-border bg-muted/30 p-4 font-mono text-sm"
-                    >{{ application.reference_code }}</pre
-                >
+                    >{{ application.reference_code }}</pre>
             </div>
 
             <div>
                 <p
-                    class="text-muted-foreground mb-2 text-xs uppercase tracking-wide"
+                    class="mb-2 text-xs tracking-wide text-muted-foreground uppercase"
                 >
                     Эталонный ответ
                 </p>
                 <pre
-                    class="whitespace-pre-wrap rounded-md border border-border bg-muted/30 p-4 font-mono text-sm"
-                    >{{ application.answer }}</pre
-                >
+                    class="rounded-md border border-border bg-muted/30 p-4 font-mono text-sm whitespace-pre-wrap"
+                    >{{ application.answer }}</pre>
             </div>
         </PagePanel>
 
@@ -107,7 +104,7 @@ const formatDate = (value: string | null) =>
                 class="space-y-4"
                 v-slot="{ errors, processing }"
             >
-                <p class="text-muted-foreground text-xs">
+                <p class="text-xs text-muted-foreground">
                     При необходимости поправьте эталоны перед публикацией —
                     можно оставить как в заявке.
                 </p>
@@ -115,7 +112,7 @@ const formatDate = (value: string | null) =>
                 <div class="grid gap-2">
                     <Label for="reference_code"
                         >Эталонное решение (код)
-                        <span class="text-muted-foreground font-normal"
+                        <span class="font-normal text-muted-foreground"
                             >(необязательно)</span
                         ></Label
                     >
@@ -124,15 +121,14 @@ const formatDate = (value: string | null) =>
                         name="reference_code"
                         rows="10"
                         class="w-full rounded-md border border-border bg-background p-2 font-mono text-sm"
-                        >{{ application.reference_code }}</textarea
-                    >
+                        >{{ application.reference_code }}</textarea>
                     <InputError :message="errors.reference_code" />
                 </div>
 
                 <div class="grid gap-2">
                     <Label for="answer"
                         >Эталонный ответ
-                        <span class="text-muted-foreground font-normal"
+                        <span class="font-normal text-muted-foreground"
                             >(необязательно)</span
                         ></Label
                     >
@@ -141,14 +137,11 @@ const formatDate = (value: string | null) =>
                         name="answer"
                         rows="4"
                         class="w-full rounded-md border border-border bg-background p-2 font-mono text-sm"
-                        >{{ application.answer }}</textarea
-                    >
+                        >{{ application.answer }}</textarea>
                     <InputError :message="errors.answer" />
                 </div>
 
-                <div
-                    class="flex flex-wrap gap-3 border-t border-border pt-6"
-                >
+                <div class="flex flex-wrap gap-3 border-t border-border pt-6">
                     <Button type="submit" :disabled="processing">
                         Одобрить и опубликовать
                     </Button>

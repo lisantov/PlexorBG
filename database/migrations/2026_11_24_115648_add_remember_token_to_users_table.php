@@ -11,9 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->rememberToken();
-        });
+        if (! Schema::hasColumn('users', 'remember_token')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->rememberToken();
+            });
+        }
     }
 
     /**
@@ -21,8 +23,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->dropRememberToken();
-        });
+        // Since 4155619 the initial users migration creates this column too.
+        // Older databases may instead have gained it here. We cannot tell which
+        // migration created a live column, so rollback preserves token data on both.
     }
 };

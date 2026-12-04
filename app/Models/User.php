@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -16,14 +17,22 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 #[Hidden(['password_hash', 'remember_token'])]
 class User extends Authenticatable
 {
+    /** @use HasFactory<UserFactory> */
     use HasFactory;
+
     use HasUuids;
 
+    /**
+     * @return BelongsTo<Role, $this>
+     */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'role_id');
     }
 
+    /**
+     * @return MorphMany<Request, $this>
+     */
     public function requests(): MorphMany
     {
         return $this->morphMany(Request::class, 'object');

@@ -34,7 +34,7 @@ const isAdmin = computed(() => page.props.auth.isAdmin);
     <PageContainer narrow>
         <Link
             :href="newsIndex()"
-            class="text-muted-foreground mb-6 inline-block text-sm hover:text-primary"
+            class="mb-6 inline-block text-sm text-muted-foreground hover:text-primary"
         >
             ← Все новости
         </Link>
@@ -69,7 +69,7 @@ const isAdmin = computed(() => page.props.auth.isAdmin);
             <Link
                 v-if="isAdmin"
                 :href="edit(news.id)"
-                class="text-muted-foreground text-sm underline hover:text-primary"
+                class="text-sm text-muted-foreground underline hover:text-primary"
             >
                 Редактировать
             </Link>
@@ -86,7 +86,7 @@ const isAdmin = computed(() => page.props.auth.isAdmin);
                 :comment-form="CommentaryController.store.form(news.id)"
                 :can-reply="!!user"
             />
-            <p v-else class="text-muted-foreground text-sm">
+            <p v-else class="text-sm text-muted-foreground">
                 Пока нет комментариев.
             </p>
 
@@ -117,7 +117,7 @@ const isAdmin = computed(() => page.props.auth.isAdmin);
             </div>
             <p
                 v-else
-                class="text-muted-foreground border-t border-border pt-6 text-sm"
+                class="border-t border-border pt-6 text-sm text-muted-foreground"
             >
                 <Link :href="login()" class="underline">Войдите</Link>, чтобы
                 оставить комментарий.

@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Models\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
 class PasswordPolicyTest extends TestCase
@@ -48,6 +49,8 @@ class PasswordPolicyTest extends TestCase
             'password' => 'abc123',
             'password_confirmation' => 'abc123',
         ]);
+
+        Auth::logout();
 
         $response = $this->post(route('register'), [
             'login' => 'taken',

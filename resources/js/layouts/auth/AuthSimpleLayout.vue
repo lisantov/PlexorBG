@@ -23,7 +23,7 @@ defineProps<{
                 class="group flex items-center gap-3 text-sm font-semibold"
             >
                 <span
-                    class="bg-primary/15 text-primary flex size-10 items-center justify-center rounded-lg border border-primary/30"
+                    class="flex size-10 items-center justify-center rounded-lg border border-primary/30 bg-primary/15 text-primary"
                 >
                     <Swords class="size-5" />
                 </span>
@@ -37,8 +37,10 @@ defineProps<{
                 class="rounded-2xl border-2 border-border/80 bg-card/60 p-8 shadow-xl shadow-black/20 backdrop-blur-sm"
             >
                 <div v-if="title" class="mb-6 space-y-2">
-                    <h1 class="text-2xl font-bold tracking-tight">{{ title }}</h1>
-                    <p v-if="description" class="text-muted-foreground text-sm">
+                    <h1 class="text-2xl font-bold tracking-tight">
+                        {{ title }}
+                    </h1>
+                    <p v-if="description" class="text-sm text-muted-foreground">
                         {{ description }}
                     </p>
                 </div>
@@ -47,7 +49,7 @@ defineProps<{
 
             <Link
                 :href="home()"
-                class="text-muted-foreground block text-center text-sm hover:text-primary"
+                class="block text-center text-sm text-muted-foreground hover:text-primary"
             >
                 ← На главную
             </Link>

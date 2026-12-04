@@ -8,13 +8,15 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
-
 #[Table(key: 'id', keyType: 'string', incrementing: false)]
 #[Fillable(['object_id', 'content', 'created_at'])]
 class Request extends Model
 {
     use HasUuids;
 
+    /**
+     * @return MorphTo<Model, $this>
+     */
     public function object(): MorphTo
     {
         return $this->morphTo();

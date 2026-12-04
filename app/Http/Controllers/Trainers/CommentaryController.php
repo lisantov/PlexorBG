@@ -12,7 +12,7 @@ class CommentaryController extends Controller
 {
     public function store(StoreTrainerCommentaryRequest $request, Task $task): RedirectResponse
     {
-        if ($task->status !== TaskStatus::APPROVED) {
+        if ($task->status() !== TaskStatus::APPROVED) {
             abort(404);
         }
 

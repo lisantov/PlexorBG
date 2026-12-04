@@ -13,7 +13,7 @@ import { home } from '@/routes';
             <div class="space-y-2">
                 <Link
                     :href="home()"
-                    class="text-foreground font-semibold tracking-tight"
+                    class="font-semibold tracking-tight text-foreground"
                 >
                     PlexorBG
                 </Link>
@@ -27,7 +27,7 @@ import { home } from '@/routes';
                     href="https://github.com/lisantov"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="hover:text-primary transition-colors"
+                    class="transition-colors hover:text-primary"
                 >
                     GitHub
                 </a>
@@ -35,19 +35,21 @@ import { home } from '@/routes';
                     href="https://t.me/lisantovv"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="hover:text-primary transition-colors"
+                    class="transition-colors hover:text-primary"
                 >
                     Telegram
                 </a>
                 <a
                     href="mailto:lisantov@yandex.ru"
-                    class="hover:text-primary transition-colors"
+                    class="transition-colors hover:text-primary"
                 >
                     lisantov@yandex.ru
                 </a>
             </div>
         </div>
-        <p class="mx-auto mt-8 w-full max-w-[90rem] text-center text-xs opacity-70">
+        <p
+            class="mx-auto mt-8 w-full max-w-[90rem] text-center text-xs opacity-70"
+        >
             © {{ new Date().getFullYear() }} PlexorBG. Все права защищены.
         </p>
     </footer>

@@ -42,13 +42,12 @@ const commentForm = computed(() =>
     TrainerCommentaryController.store.form(props.trainer.id),
 );
 
-const tabLinkClass = (active: boolean) =>
-    [
-        'border-b-2 px-1 pb-2 text-sm transition-colors',
-        active
-            ? 'border-primary text-primary font-medium'
-            : 'border-transparent text-muted-foreground hover:text-foreground',
-    ];
+const tabLinkClass = (active: boolean) => [
+    'border-b-2 px-1 pb-2 text-sm transition-colors',
+    active
+        ? 'border-primary text-primary font-medium'
+        : 'border-transparent text-muted-foreground hover:text-foreground',
+];
 
 const tabHref = (value: TrainerShowTab) =>
     trainerShow(props.trainer.id, { query: { tab: value } });
@@ -60,7 +59,7 @@ const tabHref = (value: TrainerShowTab) =>
     <PageContainer narrow>
         <Link
             :href="trainersIndex()"
-            class="text-muted-foreground mb-6 inline-block text-sm hover:text-primary"
+            class="mb-6 inline-block text-sm text-muted-foreground hover:text-primary"
         >
             ← Все тренажёры
         </Link>
@@ -77,9 +76,7 @@ const tabHref = (value: TrainerShowTab) =>
                     :likes_count="trainer.likes_count"
                     :liked="trainer.liked"
                     :can-like="!!user"
-                    :like-form="
-                        TrainerLikeController.toggle.form(trainer.id)
-                    "
+                    :like-form="TrainerLikeController.toggle.form(trainer.id)"
                 />
             </div>
         </PagePanel>
@@ -112,14 +109,14 @@ const tabHref = (value: TrainerShowTab) =>
                 <Button v-if="user" as-child>
                     <Link :href="trainerSolve(trainer.id)">Решить задачу</Link>
                 </Button>
-                <p v-else class="text-muted-foreground text-sm">
-                    <Link :href="login()" class="underline">Войдите</Link>, чтобы
-                    решать задачу.
+                <p v-else class="text-sm text-muted-foreground">
+                    <Link :href="login()" class="underline">Войдите</Link>,
+                    чтобы решать задачу.
                 </p>
                 <Link
                     v-if="isAdmin"
                     :href="edit(trainer.id)"
-                    class="text-muted-foreground text-sm underline hover:text-primary"
+                    class="text-sm text-muted-foreground underline hover:text-primary"
                 >
                     Редактировать
                 </Link>
@@ -128,7 +125,7 @@ const tabHref = (value: TrainerShowTab) =>
 
         <PagePanel v-else-if="tab === 'solutions'" class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <p class="text-muted-foreground text-sm">
+                <p class="text-sm text-muted-foreground">
                     Все отправленные решения по этому тренажёру.
                 </p>
                 <Button v-if="user" as-child variant="secondary" size="sm">
@@ -138,13 +135,13 @@ const tabHref = (value: TrainerShowTab) =>
 
             <p
                 v-if="solutions.length === 0"
-                class="text-muted-foreground border border-border px-4 py-8 text-center text-sm"
+                class="border border-border px-4 py-8 text-center text-sm text-muted-foreground"
             >
                 Пока нет отправленных решений.
                 <Link
                     v-if="user"
                     :href="trainerSolve(trainer.id)"
-                    class="text-primary ml-1 underline"
+                    class="ml-1 text-primary underline"
                 >
                     Стать первым
                 </Link>
@@ -170,7 +167,7 @@ const tabHref = (value: TrainerShowTab) =>
                 :comment-form="commentForm"
                 :can-reply="!!user"
             />
-            <p v-else class="text-muted-foreground text-sm">
+            <p v-else class="text-sm text-muted-foreground">
                 Пока нет комментариев.
             </p>
 
@@ -201,7 +198,7 @@ const tabHref = (value: TrainerShowTab) =>
             </div>
             <p
                 v-else
-                class="text-muted-foreground border-t border-border pt-6 text-sm"
+                class="border-t border-border pt-6 text-sm text-muted-foreground"
             >
                 <Link :href="login()" class="underline">Войдите</Link>, чтобы
                 оставить комментарий.

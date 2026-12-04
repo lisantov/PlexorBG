@@ -54,14 +54,13 @@ const user = computed(() => page.props.auth.user);
             :search="search"
             :sort="sort"
             :sort-options="[...sortOptions]"
-            :sort-href="(value) => newsIndex({ query: listQuery(value as NewsSort) })"
+            :sort-href="
+                (value) => newsIndex({ query: listQuery(value as NewsSort) })
+            "
             :reset-href="newsIndex({ query: { sort } })"
         />
 
-        <p
-            v-if="items.length === 0"
-            class="text-muted-foreground text-base"
-        >
+        <p v-if="items.length === 0" class="text-base text-muted-foreground">
             <template v-if="search !== ''">
                 Ничего не найдено по запросу «{{ search }}».
             </template>
@@ -86,52 +85,58 @@ const user = computed(() => page.props.auth.user);
                     />
                 </Link>
                 <div class="flex flex-1 flex-col gap-3 p-5 text-sm">
-                <div class="flex flex-wrap items-start justify-between gap-2">
-                    <div class="space-y-1">
-                        <Link
-                            :href="show(item.id)"
-                            class="text-lg font-semibold underline-offset-4 hover:text-primary hover:underline"
-                        >
-                            {{ item.title }}
-                        </Link>
-                        <p class="text-muted-foreground text-xs">
-                            <span v-if="item.author">{{ item.author }}</span>
-                            <span v-if="item.created_at" class="ml-2">
-                                {{
-                                    new Date(
-                                        item.created_at,
-                                    ).toLocaleDateString()
-                                }}
-                            </span>
-                            <span
-                                v-if="item.comments_count !== undefined"
-                                class="ml-2"
+                    <div
+                        class="flex flex-wrap items-start justify-between gap-2"
+                    >
+                        <div class="space-y-1">
+                            <Link
+                                :href="show(item.id)"
+                                class="text-lg font-semibold underline-offset-4 hover:text-primary hover:underline"
                             >
-                                · {{ item.comments_count }} комм.
-                            </span>
-                        </p>
+                                {{ item.title }}
+                            </Link>
+                            <p class="text-xs text-muted-foreground">
+                                <span v-if="item.author">{{
+                                    item.author
+                                }}</span>
+                                <span v-if="item.created_at" class="ml-2">
+                                    {{
+                                        new Date(
+                                            item.created_at,
+                                        ).toLocaleDateString()
+                                    }}
+                                </span>
+                                <span
+                                    v-if="item.comments_count !== undefined"
+                                    class="ml-2"
+                                >
+                                    · {{ item.comments_count }} комм.
+                                </span>
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <LikeButton
+                                :likes_count="item.likes_count"
+                                :liked="item.liked"
+                                :can-like="!!user"
+                                :like-form="
+                                    NewsLikeController.toggle.form(item.id)
+                                "
+                            />
+                            <Link
+                                v-if="isAdmin"
+                                :href="edit(item.id)"
+                                class="text-xs text-muted-foreground underline"
+                            >
+                                Изменить
+                            </Link>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-3">
-                        <LikeButton
-                            :likes_count="item.likes_count"
-                            :liked="item.liked"
-                            :can-like="!!user"
-                            :like-form="
-                                NewsLikeController.toggle.form(item.id)
-                            "
-                        />
-                        <Link
-                            v-if="isAdmin"
-                            :href="edit(item.id)"
-                            class="text-muted-foreground text-xs underline"
-                        >
-                            Изменить
-                        </Link>
-                    </div>
-                </div>
-                <p class="text-muted-foreground line-clamp-4 flex-1 whitespace-pre-wrap leading-relaxed">
-                    {{ item.content }}
-                </p>
+                    <p
+                        class="line-clamp-4 flex-1 leading-relaxed whitespace-pre-wrap text-muted-foreground"
+                    >
+                        {{ item.content }}
+                    </p>
                 </div>
             </article>
         </div>

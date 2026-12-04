@@ -50,27 +50,29 @@ const items = computed(() => props.tops[period.value]);
                 class="flex items-start gap-4 px-6 py-5 text-base"
             >
                 <span
-                    class="bg-primary/15 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg font-mono text-sm font-bold"
+                    class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/15 font-mono text-sm font-bold text-primary"
                 >
                     {{ index + 1 }}
                 </span>
                 <div class="min-w-0 flex-1">
                     <Link
                         :href="show(item.id)"
-                        class="hover:text-primary font-medium transition-colors"
+                        class="font-medium transition-colors hover:text-primary"
                     >
                         {{ item.title }}
                     </Link>
-                    <p class="text-muted-foreground mt-1 line-clamp-2 text-sm">
+                    <p class="mt-1 line-clamp-2 text-sm text-muted-foreground">
                         {{ item.description }}
                     </p>
                 </div>
-                <span class="text-muted-foreground shrink-0 text-sm tabular-nums">
+                <span
+                    class="shrink-0 text-sm text-muted-foreground tabular-nums"
+                >
                     ♥ {{ item.likes_count }}
                 </span>
             </li>
         </ul>
-        <p v-else class="text-muted-foreground text-sm">
+        <p v-else class="text-sm text-muted-foreground">
             За этот период лайков пока нет — будь первым.
         </p>
     </div>

@@ -57,7 +57,7 @@ import { index as applicationsIndex } from '@/routes/trainer-applications';
 
                 <div class="grid gap-2">
                     <Label for="reference_code">Эталонное решение (код)</Label>
-                    <p class="text-muted-foreground text-xs">
+                    <p class="text-xs text-muted-foreground">
                         Рабочее решение задачи. Видно только модератору до
                         публикации.
                     </p>
@@ -73,7 +73,7 @@ import { index as applicationsIndex } from '@/routes/trainer-applications';
 
                 <div class="grid gap-2">
                     <Label for="answer">Эталонный ответ</Label>
-                    <p class="text-muted-foreground text-xs">
+                    <p class="text-xs text-muted-foreground">
                         Ожидаемый вывод или результат проверки (текст).
                     </p>
                     <textarea

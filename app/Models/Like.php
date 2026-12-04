@@ -23,11 +23,17 @@ class Like extends Model
         ];
     }
 
+    /**
+     * @return MorphTo<Model, $this>
+     */
     public function likeable(): MorphTo
     {
         return $this->morphTo();
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

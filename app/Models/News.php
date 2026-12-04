@@ -38,11 +38,17 @@ class News extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'author_id');
     }
 
+    /**
+     * @return MorphMany<Commentary, $this>
+     */
     public function comments(): MorphMany
     {
         return $this->morphMany(Commentary::class, 'commentable');

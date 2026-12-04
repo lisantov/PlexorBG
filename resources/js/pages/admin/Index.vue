@@ -8,7 +8,10 @@ import PagePanel from '@/components/layout/PagePanel.vue';
 import PageTitle from '@/components/layout/PageTitle.vue';
 import { Button } from '@/components/ui/button';
 import { index as adminIndex } from '@/routes/admin';
-import { create as adminNewsCreate, edit as adminNewsEdit } from '@/routes/admin/news';
+import {
+    create as adminNewsCreate,
+    edit as adminNewsEdit,
+} from '@/routes/admin/news';
 import {
     create as adminTrainerCreate,
     edit as adminTrainerEdit,
@@ -30,13 +33,12 @@ type Props = {
 
 defineProps<Props>();
 
-const tabLinkClass = (active: boolean) =>
-    [
-        'border-b-2 px-1 pb-2 text-sm transition-colors',
-        active
-            ? 'border-primary text-primary font-medium'
-            : 'border-transparent text-muted-foreground hover:text-foreground',
-    ];
+const tabLinkClass = (active: boolean) => [
+    'border-b-2 px-1 pb-2 text-sm transition-colors',
+    active
+        ? 'border-primary text-primary font-medium'
+        : 'border-transparent text-muted-foreground hover:text-foreground',
+];
 
 const formatDate = (value: string | null) =>
     value ? new Date(value).toLocaleString() : '—';
@@ -74,7 +76,7 @@ const formatDate = (value: string | null) =>
 
         <PagePanel v-if="tab === 'news'" class="space-y-4">
             <div class="flex items-center justify-between gap-2">
-                <p class="text-muted-foreground text-sm">
+                <p class="text-sm text-muted-foreground">
                     Всего: {{ news.length }}
                 </p>
                 <Button as-child>
@@ -84,7 +86,7 @@ const formatDate = (value: string | null) =>
 
             <p
                 v-if="news.length === 0"
-                class="text-muted-foreground border border-border px-4 py-8 text-center text-sm"
+                class="border border-border px-4 py-8 text-center text-sm text-muted-foreground"
             >
                 Новостей пока нет.
             </p>
@@ -100,9 +102,11 @@ const formatDate = (value: string | null) =>
                 >
                     <div class="min-w-0 space-y-1">
                         <p class="font-medium">{{ item.title }}</p>
-                        <p class="text-muted-foreground text-xs">
+                        <p class="text-xs text-muted-foreground">
                             <span v-if="item.author">{{ item.author }}</span>
-                            <span class="ml-2">{{ formatDate(item.created_at) }}</span>
+                            <span class="ml-2">{{
+                                formatDate(item.created_at)
+                            }}</span>
                         </p>
                     </div>
                     <div class="flex shrink-0 items-center gap-2">
@@ -122,7 +126,7 @@ const formatDate = (value: string | null) =>
 
         <PagePanel v-else-if="tab === 'trainers'" class="space-y-4">
             <div class="flex items-center justify-between gap-2">
-                <p class="text-muted-foreground text-sm">
+                <p class="text-sm text-muted-foreground">
                     Всего: {{ trainers.length }}
                 </p>
                 <Button as-child>
@@ -132,7 +136,7 @@ const formatDate = (value: string | null) =>
 
             <p
                 v-if="trainers.length === 0"
-                class="text-muted-foreground border border-border px-4 py-8 text-center text-sm"
+                class="border border-border px-4 py-8 text-center text-sm text-muted-foreground"
             >
                 Тренажёров пока нет.
             </p>
@@ -148,10 +152,10 @@ const formatDate = (value: string | null) =>
                 >
                     <div class="min-w-0 space-y-1">
                         <p class="font-medium">{{ item.title }}</p>
-                        <p class="text-muted-foreground text-xs">
+                        <p class="text-xs text-muted-foreground">
                             {{ item.description }}
                         </p>
-                        <p class="text-muted-foreground text-xs">
+                        <p class="text-xs text-muted-foreground">
                             {{ formatDate(item.created_at) }}
                         </p>
                     </div>
@@ -162,9 +166,7 @@ const formatDate = (value: string | null) =>
                             </Link>
                         </Button>
                         <ConfirmDeleteDialog
-                            :form="
-                                TrainerController.destroy.form(item.id)
-                            "
+                            :form="TrainerController.destroy.form(item.id)"
                             title="Удалить тренажёр?"
                             :description="`«${item.title}» будет удалён безвозвратно.`"
                             size="sm"
@@ -175,13 +177,13 @@ const formatDate = (value: string | null) =>
         </PagePanel>
 
         <PagePanel v-else class="space-y-4">
-            <p class="text-muted-foreground text-sm">
+            <p class="text-sm text-muted-foreground">
                 Ожидают решения: {{ trainerApplications.length }}
             </p>
 
             <p
                 v-if="trainerApplications.length === 0"
-                class="text-muted-foreground border border-border px-4 py-8 text-center text-sm"
+                class="border border-border px-4 py-8 text-center text-sm text-muted-foreground"
             >
                 Нет заявок на рассмотрении.
             </p>
@@ -197,10 +199,10 @@ const formatDate = (value: string | null) =>
                 >
                     <div class="min-w-0 space-y-1">
                         <p class="font-medium">{{ item.title }}</p>
-                        <p class="text-muted-foreground text-xs">
+                        <p class="text-xs text-muted-foreground">
                             {{ item.description }}
                         </p>
-                        <p class="text-muted-foreground text-xs">
+                        <p class="text-xs text-muted-foreground">
                             <span v-if="item.author">{{ item.author }}</span>
                             <span class="ml-2">{{
                                 formatDate(item.created_at)

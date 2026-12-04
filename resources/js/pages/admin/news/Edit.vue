@@ -54,7 +54,7 @@ const props = defineProps<Props>();
                     type="file"
                     accept="image/jpeg,image/png,image/webp,image/gif"
                 />
-                <p class="text-muted-foreground text-xs">
+                <p class="text-xs text-muted-foreground">
                     JPEG, PNG, WebP или GIF, до 5 МБ. Оставьте пустым, чтобы не
                     менять.
                 </p>

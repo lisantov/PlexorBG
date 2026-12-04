@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Trainers\TransitionTrainerApplication;
 use App\Enums\TaskStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ApproveTrainerApplicationRequest;
@@ -14,7 +15,7 @@ class TrainerApplicationController extends Controller
 {
     public function show(Task $task): Response
     {
-        abort_unless($task->status === TaskStatus::CREATED, 404);
+        abort_unless($task->status() === TaskStatus::CREATED, 404);
 
         $task->load('user:id,login,email');
 
@@ -33,21 +34,9 @@ class TrainerApplicationController extends Controller
         ]);
     }
 
-    public function approve(ApproveTrainerApplicationRequest $request, Task $task): RedirectResponse
+    public function approve(ApproveTrainerApplicationRequest $request, TransitionTrainerApplication $transition, Task $task): RedirectResponse
     {
-        abort_unless($task->status === TaskStatus::CREATED, 404);
-
-        $updates = ['status' => TaskStatus::APPROVED];
-
-        if ($request->filled('reference_code')) {
-            $updates['reference_code'] = $request->string('reference_code')->toString();
-        }
-
-        if ($request->filled('answer')) {
-            $updates['answer'] = $request->string('answer')->toString();
-        }
-
-        $task->update($updates);
+        $transition->approve($task, $request->validated());
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -57,13 +46,9 @@ class TrainerApplicationController extends Controller
         return to_route('admin.index', ['tab' => 'applications']);
     }
 
-    public function reject(Task $task): RedirectResponse
+    public function reject(TransitionTrainerApplication $transition, Task $task): RedirectResponse
     {
-        abort_unless($task->status === TaskStatus::CREATED, 404);
-
-        $task->update([
-            'status' => TaskStatus::REJECTED,
-        ]);
+        $transition->reject($task);
 
         Inertia::flash('toast', [
             'type' => 'success',

@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import AdminTaskApplicationController from '@/actions/App/Http/Controllers/Admin/TaskApplicationController';
 import ModerationTaskApplicationController from '@/actions/App/Http/Controllers/TaskApplicationModerationController';
 import TaskFields from '@/components/forms/TaskFields.vue';
+import { assemble } from '@/lib/taskSolutionCode';
 import PageLayout from '@/components/layout/PageLayout.vue';
 import { pagePanelClass } from '@/lib/layout';
 import { formatDateTime } from '@/lib/format';
@@ -14,11 +15,19 @@ type Application = {
     title: string;
     description: string;
     content: string;
+    function_parameters: string;
+    sample_input: string | null;
     reference_code: string;
     answer: string;
     author_login: string | null;
     author_email: string | null;
     created_at: string | null;
+    test_generation_status:
+        | 'none'
+        | 'pending'
+        | 'succeeded'
+        | 'failed';
+    test_generation_error: string | null;
 };
 
 type Props = {
@@ -40,6 +49,11 @@ const applicationActions = computed(() =>
 const rejectApplication = () => {
     router.post(applicationActions.value.reject.url(props.application.id));
 };
+
+const isGenerating =
+    props.application.test_generation_status === 'pending';
+const generationFailed =
+    props.application.test_generation_status === 'failed';
 
 </script>
 
@@ -76,27 +90,49 @@ const rejectApplication = () => {
                     >{{ application.content }}</pre>
             </div>
 
-            <div>
-                <p
-                    class="mb-2 text-xs tracking-wide text-muted-foreground uppercase"
-                >
-                    Эталонное решение (код)
-                </p>
-                <pre
-                    class="overflow-x-auto rounded-md border border-border bg-muted/30 p-4 font-mono text-sm"
-                    >{{ application.reference_code }}</pre>
-            </div>
+            <dl class="grid gap-3 sm:grid-cols-[8rem_1fr] text-sm">
+                <dt class="text-muted-foreground">Параметры</dt>
+                <dd class="font-mono">solve({{ application.function_parameters }})</dd>
+                <dt class="text-muted-foreground">Пример входа</dt>
+                <dd class="font-mono whitespace-pre-wrap">
+                    {{ application.sample_input ?? '—' }}
+                </dd>
+                <dt class="text-muted-foreground">Пример выхода</dt>
+                <dd class="font-mono whitespace-pre-wrap">{{ application.answer }}</dd>
+            </dl>
 
             <div>
                 <p
                     class="mb-2 text-xs tracking-wide text-muted-foreground uppercase"
                 >
-                    Эталонный ответ
+                    Эталон (собранный модуль)
                 </p>
                 <pre
-                    class="rounded-md border border-border bg-muted/30 p-4 font-mono text-sm whitespace-pre-wrap"
-                    >{{ application.answer }}</pre>
+                    class="overflow-x-auto rounded-md border border-border bg-muted/30 p-4 font-mono text-sm"
+                    >{{
+                        assemble(
+                            application.function_parameters,
+                            application.reference_code,
+                        )
+                    }}</pre
+                >
             </div>
+        </div>
+
+        <div
+            v-if="isGenerating"
+            :class="[pagePanelClass, 'mb-4 text-sm text-muted-foreground']"
+        >
+            Идёт генерация автотестов и проверка эталона. Заявка останется
+            в списке до завершения.
+        </div>
+
+        <div
+            v-else-if="generationFailed"
+            :class="[pagePanelClass, 'mb-4 text-destructive text-sm whitespace-pre-wrap']"
+        >
+            Последняя генерация автотестов не удалась:
+            {{ application.test_generation_error ?? 'неизвестная ошибка' }}
         </div>
 
         <div :class="[pagePanelClass, 'space-y-6']">
@@ -109,14 +145,23 @@ const rejectApplication = () => {
                     variant="approval"
                     :errors="errors"
                     :values="{
+                        function_parameters: application.function_parameters,
+                        sample_input: application.sample_input,
                         reference_code: application.reference_code,
                         answer: application.answer,
                     }"
                 />
 
                 <div class="flex flex-wrap gap-3 border-t border-border pt-6">
-                    <Button type="submit" :disabled="processing">
-                        Одобрить и опубликовать
+                    <Button
+                        type="submit"
+                        :disabled="processing || isGenerating"
+                    >
+                        {{
+                            isGenerating
+                                ? 'Генерация автотестов…'
+                                : 'Одобрить и запустить автотесты'
+                        }}
                     </Button>
 
                     <Button

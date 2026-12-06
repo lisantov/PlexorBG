@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\NewsStatus;
 use App\Enums\SolutionSessionStatus;
 use App\Enums\TaskStatus;
+use App\Enums\TaskTestGenerationStatus;
 use App\Models\News;
 use App\Models\Role;
 use App\Models\Solution;
@@ -166,6 +167,9 @@ class DatabaseSeeder extends Seeder
                 'reference_code' => $data['reference_code'],
                 'answer' => $data['answer'],
                 'status' => TaskStatus::APPROVED,
+                'automated_test_code' => null,
+                'test_generation_status' => TaskTestGenerationStatus::Succeeded,
+                'tests_generated_at' => now(),
             ]);
 
             foreach ([$user, $moderator] as $liker) {

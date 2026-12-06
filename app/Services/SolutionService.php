@@ -8,6 +8,7 @@ use App\Models\Solution;
 use App\Models\SolutionSession;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\TaskSolutionCode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -64,15 +65,17 @@ class SolutionService
     {
         $this->ensureSolvable($task);
 
-        DB::transaction(function () use ($user, $task, $code): void {
+        [$body, $assembled] = $this->normalizeSolutionCode($task, $code);
+
+        DB::transaction(function () use ($user, $task, $body, $assembled): void {
             $session = $this->activeSessionFor($user, $task);
-            $session->update(['payload' => $code]);
+            $session->update(['payload' => $body]);
 
             Solution::query()->create([
                 'user_id' => $user->id,
                 'task_id' => $task->id,
                 'session_id' => $session->id,
-                'code' => $code,
+                'code' => $assembled,
             ]);
         });
     }
@@ -86,7 +89,8 @@ class SolutionService
 
         $updates = ['status' => SolutionSessionStatus::FINISHED];
         if ($code !== null) {
-            $updates['payload'] = $code;
+            [$body] = $this->normalizeSolutionCode($task, $code);
+            $updates['payload'] = $body;
         }
 
         $this->activeSessionFor($user, $task)->update($updates);
@@ -105,6 +109,21 @@ class SolutionService
     /**
      * Проверяет, что тренажёр опубликован и доступен для решения.
      */
+    /**
+     * @return array{0: string, 1: string} Тело и собранный модуль.
+     */
+    private function normalizeSolutionCode(Task $task, string $code): array
+    {
+        $parameters = $task->functionParameters();
+        $body = TaskSolutionCode::normalizeBody($code, $parameters);
+        TaskSolutionCode::ensureBodyOnly($body, 'code');
+
+        return [
+            $body,
+            TaskSolutionCode::assemble($parameters, $body),
+        ];
+    }
+
     private function ensureSolvable(Task $task): void
     {
         if ($task->status() !== TaskStatus::APPROVED) {

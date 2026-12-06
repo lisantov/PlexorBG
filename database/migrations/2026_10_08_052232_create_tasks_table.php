@@ -18,8 +18,14 @@ return new class extends Migration
             $table->string('description', length: 255);
             $table->text('content');
             $table->text('reference_code')->nullable();
+            $table->string('function_parameters', 255)->default('input');
+            $table->text('sample_input')->nullable();
             $table->text('answer');
             $table->enum('status', ['CREATED', 'APPROVED', 'REJECTED', 'ARCHIVED'])->default('CREATED');
+            $table->text('automated_test_code')->nullable();
+            $table->enum('test_generation_status', ['none', 'pending', 'succeeded', 'failed'])->default('none');
+            $table->text('test_generation_error')->nullable();
+            $table->timestamp('tests_generated_at')->nullable();
             $table->timestamps();
         });
     }

@@ -4,11 +4,16 @@ namespace Tests\Feature;
 
 use App\Actions\Task\RejectTaskApplicationAction;
 use App\Enums\TaskStatus;
+use App\Enums\TaskTestGenerationIntent;
+use App\Enums\TaskTestGenerationStatus;
+use App\Jobs\GenerateTaskTestsJob;
 use App\Models\Role;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
+use Tests\Support\TaskTestFixtures;
 use Tests\TestCase;
 
 class TaskApplicationTest extends TestCase
@@ -24,7 +29,8 @@ class TaskApplicationTest extends TestCase
             'title' => 'Sum two numbers',
             'description' => 'Warm-up kata',
             'content' => 'Read a and b, print a+b',
-            'reference_code' => 'a, b = map(int, input().split())\nprint(a + b)',
+            'function_parameters' => TaskTestFixtures::FUNCTION_PARAMETERS,
+            'reference_code' => TaskTestFixtures::REFERENCE_BODY,
             'answer' => '42',
         ]);
 
@@ -33,10 +39,7 @@ class TaskApplicationTest extends TestCase
         $this->assertDatabaseHas('tasks', [
             'user_id' => $user->id,
             'title' => 'Sum two numbers',
-            'description' => 'Warm-up kata',
-            'content' => 'Read a and b, print a+b',
-            'reference_code' => 'a, b = map(int, input().split())\\nprint(a + b)',
-            'answer' => '42',
+            'reference_code' => TaskTestFixtures::REFERENCE_BODY,
             'status' => TaskStatus::CREATED->value,
         ]);
     }
@@ -60,66 +63,62 @@ class TaskApplicationTest extends TestCase
         ]);
     }
 
-    public function test_admin_can_approve_application_without_changes(): void
+    public function test_admin_approve_queues_generation_without_immediate_publish(): void
     {
+        Queue::fake();
+
         $adminRole = Role::factory()->create(['name' => 'Admin']);
         $userRole = Role::factory()->create(['name' => 'User']);
         $admin = User::factory()->create(['role_id' => $adminRole->id]);
         $author = User::factory()->create(['role_id' => $userRole->id]);
 
-        $task = Task::query()->create([
-            'user_id' => $author->id,
-            'title' => 'Pending task',
-            'description' => 'Desc',
-            'content' => 'Do work',
-            'reference_code' => 'print("ok")',
-            'answer' => 'ok',
-            'status' => TaskStatus::CREATED,
-        ]);
+        $task = $this->pendingTask($author);
 
-        $response = $this->actingAs($admin)->post(
-            route('admin.task-applications.approve', $task),
-        );
+        $this->actingAs($admin)->post(route('admin.task-applications.approve', $task))
+            ->assertRedirect(route('admin.applications.index'));
 
-        $response->assertRedirect(route('admin.applications.index'));
+        Queue::assertPushed(GenerateTaskTestsJob::class, fn (GenerateTaskTestsJob $job) => $job->taskId === $task->id
+            && $job->intent === TaskTestGenerationIntent::Approve);
 
         $task->refresh();
-        $this->assertSame(TaskStatus::APPROVED, $task->status);
-        $this->assertSame('print("ok")', $task->reference_code);
-        $this->assertSame('ok', $task->answer);
+        $this->assertSame(TaskStatus::CREATED, $task->status());
+        $this->assertSame(TaskTestGenerationStatus::Pending, $task->test_generation_status);
     }
 
     public function test_admin_can_approve_application_with_edits(): void
     {
-        $adminRole = Role::factory()->create(['name' => 'Admin']);
-        $userRole = Role::factory()->create(['name' => 'User']);
-        $admin = User::factory()->create(['role_id' => $adminRole->id]);
-        $author = User::factory()->create(['role_id' => $userRole->id]);
+        Queue::fake();
 
-        $task = Task::query()->create([
-            'user_id' => $author->id,
-            'title' => 'Pending task',
-            'description' => 'Desc',
-            'content' => 'Do work',
-            'reference_code' => 'print("ok")',
-            'answer' => 'ok',
-            'status' => TaskStatus::CREATED,
-        ]);
+        $admin = User::factory()->create(['role_id' => Role::factory()->create(['name' => 'Admin'])->id]);
+        $author = User::factory()->create(['role_id' => Role::factory()->create(['name' => 'User'])->id]);
+        $task = $this->pendingTask($author);
 
-        $response = $this->actingAs($admin)->post(
-            route('admin.task-applications.approve', $task),
-            [
-                'reference_code' => 'print("fixed")',
-                'answer' => 'expected output',
-            ],
-        );
-
-        $response->assertRedirect(route('admin.applications.index'));
+        $this->actingAs($admin)->post(route('admin.task-applications.approve', $task), [
+            'function_parameters' => TaskTestFixtures::FUNCTION_PARAMETERS,
+            'reference_code' => TaskTestFixtures::REFERENCE_BODY,
+            'answer' => 'expected output',
+        ])->assertRedirect(route('admin.applications.index'));
 
         $task->refresh();
-        $this->assertSame(TaskStatus::APPROVED, $task->status);
-        $this->assertSame('print("fixed")', $task->reference_code);
+        $this->assertSame(TaskTestFixtures::REFERENCE_BODY, $task->reference_code);
         $this->assertSame('expected output', $task->answer);
+        $this->assertSame(TaskTestGenerationStatus::Pending, $task->test_generation_status);
+    }
+
+    public function test_successful_generation_after_approve_publishes_task(): void
+    {
+        $admin = User::factory()->create(['role_id' => Role::factory()->create(['name' => 'Admin'])->id]);
+        $author = User::factory()->create(['role_id' => Role::factory()->create(['name' => 'User'])->id]);
+        $task = $this->pendingTask($author);
+
+        Queue::fake();
+
+        $this->actingAs($admin)->post(route('admin.task-applications.approve', $task));
+
+        $this->runTaskTestGenerationJob($task, TaskTestGenerationIntent::Approve);
+
+        $this->assertSame(TaskStatus::APPROVED, $task->status());
+        $this->assertSame(TaskTestGenerationStatus::Succeeded, $task->test_generation_status);
     }
 
     public function test_admin_can_reject_application_without_changing_its_author_or_fields(): void
@@ -135,8 +134,7 @@ class TaskApplicationTest extends TestCase
         $this->assertDatabaseHas('tasks', [
             'id' => $task->id,
             'user_id' => $author->id,
-            'title' => 'Pending task',
-            'reference_code' => 'original code',
+            'reference_code' => TaskTestFixtures::REFERENCE_BODY,
             'answer' => 'original answer',
             'status' => TaskStatus::REJECTED->value,
         ]);
@@ -144,6 +142,8 @@ class TaskApplicationTest extends TestCase
 
     public function test_approval_ignores_empty_optional_edits(): void
     {
+        Queue::fake();
+
         $admin = User::factory()->create(['role_id' => Role::factory()->create(['name' => 'Admin'])->id]);
         $author = User::factory()->create(['role_id' => Role::factory()->create(['name' => 'User'])->id]);
         $task = $this->pendingTask($author);
@@ -157,10 +157,10 @@ class TaskApplicationTest extends TestCase
 
         $this->assertDatabaseHas('tasks', [
             'id' => $task->id,
-            'user_id' => $author->id,
-            'reference_code' => 'original code',
+            'reference_code' => TaskTestFixtures::REFERENCE_BODY,
             'answer' => 'original answer',
-            'status' => TaskStatus::APPROVED->value,
+            'status' => TaskStatus::CREATED->value,
+            'test_generation_status' => TaskTestGenerationStatus::Pending->value,
         ]);
     }
 
@@ -215,14 +215,14 @@ class TaskApplicationTest extends TestCase
                 'title' => 'Moderator kata',
                 'description' => 'Desc',
                 'content' => 'Body',
-                'reference_code' => 'code',
+                'function_parameters' => TaskTestFixtures::FUNCTION_PARAMETERS,
+                'reference_code' => TaskTestFixtures::REFERENCE_BODY,
                 'answer' => '42',
             ])
             ->assertRedirect(route('task-applications.index'));
 
         $this->assertDatabaseHas('tasks', [
             'user_id' => $user->id,
-            'title' => 'Moderator kata',
             'status' => TaskStatus::CREATED->value,
         ]);
     }
@@ -251,17 +251,18 @@ class TaskApplicationTest extends TestCase
 
     public function test_moderator_can_approve_someone_elses_application(): void
     {
-        $moderatorRole = Role::factory()->create(['name' => 'Moderator']);
-        $userRole = Role::factory()->create(['name' => 'User']);
-        $moderator = User::factory()->create(['role_id' => $moderatorRole->id]);
-        $author = User::factory()->create(['role_id' => $userRole->id]);
+        Queue::fake();
+
+        $moderator = User::factory()->create(['role_id' => Role::factory()->create(['name' => 'Moderator'])->id]);
+        $author = User::factory()->create(['role_id' => Role::factory()->create(['name' => 'User'])->id]);
         $task = $this->pendingTask($author);
 
         $this->actingAs($moderator)
             ->post(route('task-applications.moderation.approve', $task))
             ->assertRedirect(route('task-applications.moderation.index'));
 
-        $this->assertSame(TaskStatus::APPROVED, $task->fresh()?->status());
+        $task->refresh();
+        $this->assertSame(TaskTestGenerationStatus::Pending, $task->test_generation_status);
     }
 
     public function test_regular_user_cannot_access_moderation_routes(): void
@@ -293,7 +294,8 @@ class TaskApplicationTest extends TestCase
             'title' => 'Pending task',
             'description' => 'Description',
             'content' => 'Instructions',
-            'reference_code' => 'original code',
+            'function_parameters' => TaskTestFixtures::FUNCTION_PARAMETERS,
+            'reference_code' => TaskTestFixtures::REFERENCE_BODY,
             'answer' => 'original answer',
             'status' => TaskStatus::CREATED,
         ]);

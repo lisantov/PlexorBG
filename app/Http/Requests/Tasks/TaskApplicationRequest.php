@@ -22,6 +22,8 @@ class TaskApplicationRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:255'],
             'content' => ['required', 'string'],
+            'function_parameters' => ['required', 'string', 'max:255', 'regex:/^[\w$,\s]+$/'],
+            'sample_input' => ['nullable', 'string'],
             'reference_code' => ['required', 'string'],
             'answer' => ['required', 'string'],
         ];

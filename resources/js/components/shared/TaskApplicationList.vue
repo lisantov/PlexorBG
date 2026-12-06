@@ -80,6 +80,24 @@ const statusClass = (status: TaskApplicationListItem['status']) => {
                         item.author
                     }}</span>
                     <span class="ml-2">{{ formatDateTime(item.created_at) }}</span>
+                    <span
+                        v-if="
+                            'test_generation_status' in item &&
+                            item.test_generation_status === 'pending'
+                        "
+                        class="text-primary ml-2"
+                    >
+                        · генерация автотестов
+                    </span>
+                    <span
+                        v-else-if="
+                            'test_generation_status' in item &&
+                            item.test_generation_status === 'failed'
+                        "
+                        class="text-destructive ml-2"
+                    >
+                        · ошибка генерации
+                    </span>
                 </p>
             </div>
             <Button

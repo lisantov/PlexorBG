@@ -17,6 +17,8 @@ class ApproveTaskApplicationRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'function_parameters' => ['sometimes', 'nullable', 'string', 'max:255', 'regex:/^[\w$,\s]+$/'],
+            'sample_input' => ['sometimes', 'nullable', 'string'],
             'reference_code' => ['sometimes', 'nullable', 'string'],
             'answer' => ['sometimes', 'nullable', 'string'],
         ];

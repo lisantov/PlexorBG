@@ -13,6 +13,8 @@ use App\Services\SolutionService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
+use App\Support\TaskSolutionCode;
+use Tests\Support\TaskTestFixtures;
 use Tests\TestCase;
 
 class TaskSolveTest extends TestCase
@@ -47,8 +49,11 @@ class TaskSolveTest extends TestCase
             'payload' => '',
         ]);
 
+        $body = 'return 42;';
+        $assembled = TaskSolutionCode::assemble('input', $body);
+
         $response = $this->actingAs($user)->post(route('tasks.solve.submit', $task), [
-            'code' => 'print(42)',
+            'code' => $body,
         ]);
 
         $response->assertRedirect(route('tasks.show', [
@@ -59,10 +64,10 @@ class TaskSolveTest extends TestCase
             'user_id' => $user->id,
             'task_id' => $task->id,
             'session_id' => $session->id,
-            'code' => 'print(42)',
+            'code' => $assembled,
         ]);
         $session->refresh();
-        $this->assertSame('print(42)', $session->payload);
+        $this->assertSame($body, $session->payload);
     }
 
     public function test_reset_clears_editor_only(): void
@@ -237,9 +242,9 @@ class TaskSolveTest extends TestCase
             'title' => 'Sample',
             'description' => 'Desc',
             'content' => 'Write code',
-            'reference_code' => '',
             'answer' => '42',
             'status' => TaskStatus::APPROVED,
+            ...TaskTestFixtures::publishedTaskTestAttributes(),
         ]);
     }
 }

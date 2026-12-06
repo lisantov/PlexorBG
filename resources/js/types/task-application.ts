@@ -23,4 +23,10 @@ export type AdminTaskApplicationListItem = {
     description: string;
     author: string | null;
     created_at: string | null;
+    test_generation_status?:
+        | 'none'
+        | 'pending'
+        | 'succeeded'
+        | 'failed';
+    test_generation_error?: string | null;
 };

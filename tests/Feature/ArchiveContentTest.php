@@ -9,6 +9,7 @@ use App\Models\Role;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\TaskTestFixtures;
 use Tests\TestCase;
 
 class ArchiveContentTest extends TestCase
@@ -49,9 +50,9 @@ class ArchiveContentTest extends TestCase
             'title' => 'Task',
             'description' => 'D',
             'content' => 'C',
-            'reference_code' => '',
             'answer' => '1',
             'status' => TaskStatus::APPROVED,
+            ...TaskTestFixtures::publishedTaskTestAttributes(),
         ]);
 
         $this->actingAs($admin)

@@ -8,6 +8,7 @@ use App\Models\Solution;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\TaskTestFixtures;
 use Tests\TestCase;
 
 class SolutionSortTest extends TestCase
@@ -25,9 +26,9 @@ class SolutionSortTest extends TestCase
             'title' => 'Task',
             'description' => 'D',
             'content' => 'C',
-            'reference_code' => '',
             'answer' => '1',
             'status' => TaskStatus::APPROVED,
+            ...TaskTestFixtures::publishedTaskTestAttributes(),
         ]);
 
         $older = $this->makeSolution($author, $task, 'old');

@@ -1,69 +1,102 @@
 <script setup lang="ts">
+import CodeFunctionEditor from '@/components/forms/CodeFunctionEditor.vue';
 import InputError from '@/components/forms/InputError.vue';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { computed, ref, watch } from 'vue';
+import { normalizeParameters } from '@/lib/taskSolutionCode';
 
 export type TaskFieldValues = {
     title?: string;
     description?: string;
     content?: string;
+    function_parameters?: string;
+    sample_input?: string | null;
     reference_code?: string;
     answer?: string;
     status?: string;
 };
 
 type Props = {
-    errors: Partial<Record<keyof TaskFieldValues, string | undefined>>;
+    errors: Partial<Record<string, string | undefined>>;
     values?: TaskFieldValues;
     variant?: 'full' | 'approval';
     requireReference?: boolean;
     showStatus?: boolean;
 };
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
     variant: 'full',
     requireReference: false,
     showStatus: false,
     values: undefined,
 });
 
+const functionParameters = ref(
+    normalizeParameters(props.values?.function_parameters ?? 'input'),
+);
+
+watch(
+    () => props.values?.function_parameters,
+    (value) => {
+        if (value !== undefined) {
+            functionParameters.value = normalizeParameters(value);
+        }
+    },
+);
+
+const signatureParameters = computed(() =>
+    functionParameters.value.trim() === ''
+        ? 'input'
+        : functionParameters.value,
+);
+
 const areaClass =
     'w-full rounded-md border border-border bg-background p-3 text-sm';
-const monoAreaClass = `${areaClass} font-mono`;
 </script>
 
 <template>
     <template v-if="variant === 'approval'">
         <p class="text-xs text-muted-foreground">
-            При необходимости поправьте эталоны перед публикацией — можно
-            оставить как в заявке.
+            Сигнатура <code class="text-xs">solve</code> и примеры ввода/вывода
+            задаются ниже. В коде редактируется только тело функции.
         </p>
 
         <div class="grid gap-2">
-            <Label for="reference_code">
-                Эталонное решение (код)
-                <span class="font-normal text-muted-foreground"
-                    >(необязательно)</span
-                >
-            </Label>
-            <textarea
-                id="reference_code"
-                name="reference_code"
-                rows="10"
-                :class="monoAreaClass"
-                >{{ values?.reference_code ?? '' }}</textarea
-            >
-            <InputError :message="errors.reference_code" />
+            <Label for="function_parameters">Параметры функции</Label>
+            <Input
+                id="function_parameters"
+                v-model="functionParameters"
+                name="function_parameters"
+                placeholder="a, b"
+                class="font-mono"
+            />
+            <InputError :message="errors.function_parameters" />
         </div>
 
         <div class="grid gap-2">
-            <Label for="answer">
-                Эталонный ответ
-                <span class="font-normal text-muted-foreground"
-                    >(необязательно)</span
-                >
-            </Label>
-            <textarea id="answer" name="answer" rows="4" :class="monoAreaClass">{{
+            <Label for="sample_input">Пример входных данных</Label>
+            <textarea
+                id="sample_input"
+                name="sample_input"
+                rows="3"
+                :class="areaClass"
+            >{{ values?.sample_input ?? '' }}</textarea>
+            <InputError :message="errors.sample_input" />
+        </div>
+
+        <CodeFunctionEditor
+            :parameters="signatureParameters"
+            :model-value="values?.reference_code ?? ''"
+            label="Тело эталонного решения"
+            hint="Без export function — только строки внутри фигурных скобок."
+            :rows="10"
+            :error="errors.reference_code"
+        />
+
+        <div class="grid gap-2">
+            <Label for="answer">Пример выходных данных</Label>
+            <textarea id="answer" name="answer" rows="4" :class="areaClass">{{
                 values?.answer ?? ''
             }}</textarea>
             <InputError :message="errors.answer" />
@@ -109,28 +142,55 @@ const monoAreaClass = `${areaClass} font-mono`;
         </div>
 
         <div class="grid gap-2">
-            <Label for="reference_code">Эталонное решение (код)</Label>
+            <Label for="function_parameters">Параметры функции solve</Label>
             <p class="text-xs text-muted-foreground">
-                <slot name="reference-hint">
-                    Необязательно для публикации администратором.
-                </slot>
+                Имена через запятую, например: <code>a, b</code> или
+                <code>input</code>.
             </p>
-            <textarea
-                id="reference_code"
-                name="reference_code"
-                :required="requireReference"
-                rows="8"
-                :class="monoAreaClass"
-                :default-value="values?.reference_code"
+            <Input
+                id="function_parameters"
+                v-model="functionParameters"
+                name="function_parameters"
+                required
+                placeholder="input"
+                class="font-mono"
             />
-            <InputError :message="errors.reference_code" />
+            <InputError :message="errors.function_parameters" />
         </div>
 
         <div class="grid gap-2">
-            <Label for="answer">Эталонный ответ</Label>
+            <Label for="sample_input">Пример входных данных</Label>
+            <p class="text-xs text-muted-foreground">
+                Для модератора и генерации автотестов (не показывается при
+                решении как ответ).
+            </p>
+            <textarea
+                id="sample_input"
+                name="sample_input"
+                rows="3"
+                :class="areaClass"
+                :default-value="values?.sample_input ?? ''"
+            />
+            <InputError :message="errors.sample_input" />
+        </div>
+
+        <CodeFunctionEditor
+            :parameters="signatureParameters"
+            :model-value="values?.reference_code ?? ''"
+            label="Тело эталонного решения"
+            :required="requireReference"
+            :rows="8"
+            :error="errors.reference_code"
+        />
+        <p v-if="$slots['reference-hint']" class="text-xs text-muted-foreground -mt-1">
+            <slot name="reference-hint" />
+        </p>
+
+        <div class="grid gap-2">
+            <Label for="answer">Пример выходных данных</Label>
             <p class="text-xs text-muted-foreground">
                 <slot name="answer-hint">
-                    Не показывается пользователям — для проверки решений.
+                    Ожидаемый результат для примера входа (и для ИИ-тестов).
                 </slot>
             </p>
             <textarea
@@ -138,7 +198,7 @@ const monoAreaClass = `${areaClass} font-mono`;
                 name="answer"
                 required
                 rows="4"
-                :class="monoAreaClass"
+                :class="areaClass"
                 :default-value="values?.answer"
             />
             <InputError :message="errors.answer" />

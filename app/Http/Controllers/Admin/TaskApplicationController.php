@@ -35,11 +35,15 @@ class TaskApplicationController extends Controller
                 'title' => $task->title,
                 'description' => $task->description,
                 'content' => $task->content,
-                'reference_code' => $task->reference_code,
+                'reference_code' => $task->referenceBody(),
+                'function_parameters' => $task->functionParameters(),
+                'sample_input' => $task->sample_input,
                 'answer' => $task->answer,
                 'author_login' => $task->user?->login,
                 'author_email' => $task->user?->email,
                 'created_at' => $task->created_at?->toIso8601String(),
+                'test_generation_status' => $task->testGenerationStatus()->value,
+                'test_generation_error' => $task->test_generation_error,
             ],
             'applicationsListHref' => route('admin.applications.index'),
         ]);
@@ -61,7 +65,7 @@ class TaskApplicationController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Заявка одобрена, тренажёр опубликован.',
+            'message' => 'Запущена генерация автотестов. Тренажёр будет опубликован после успешной проверки эталона.',
         ]);
 
         return to_route('admin.applications.index');

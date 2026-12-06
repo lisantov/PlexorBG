@@ -2,19 +2,31 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import SolveController from '@/actions/App/Http/Controllers/Tasks/SolveController';
+import CodeFunctionEditor from '@/components/forms/CodeFunctionEditor.vue';
 import PageLayout from '@/components/layout/PageLayout.vue';
 import { pagePanelClass } from '@/lib/layout';
 import { Button } from '@/components/ui/button';
 import { show as taskShow, index as tasksIndex } from '@/routes/tasks';
-import type { TaskDetail } from '@/types/task-catalog';
 
 type SessionPayload = {
     id: string;
     code: string;
 };
 
+type SolveTask = {
+    id: string;
+    title: string;
+    description: string;
+    content: string;
+    function_parameters: string;
+    sample_input: string | null;
+    sample_output: string;
+    signature_open: string;
+    signature_close: string;
+};
+
 type Props = {
-    task: Pick<TaskDetail, 'id' | 'title' | 'description' | 'content'>;
+    task: SolveTask;
     session: SessionPayload;
 };
 
@@ -114,6 +126,28 @@ const resetSolution = () => {
                     {{ task.content }}
                 </section>
 
+                <dl
+                    v-if="task.sample_input || task.sample_output"
+                    class="grid gap-2 rounded-md border border-border p-3 text-sm"
+                >
+                    <template v-if="task.sample_input">
+                        <dt class="text-muted-foreground text-xs uppercase">
+                            Пример входа
+                        </dt>
+                        <dd class="font-mono whitespace-pre-wrap">
+                            {{ task.sample_input }}
+                        </dd>
+                    </template>
+                    <template v-if="task.sample_output">
+                        <dt class="text-muted-foreground text-xs uppercase">
+                            Пример выхода
+                        </dt>
+                        <dd class="font-mono whitespace-pre-wrap">
+                            {{ task.sample_output }}
+                        </dd>
+                    </template>
+                </dl>
+
                 <div class="flex flex-col gap-3 border-t border-border pt-4">
                     <Button
                         type="button"
@@ -144,21 +178,17 @@ const resetSolution = () => {
             <div
                 :class="[
                     pagePanelClass,
-                    'flex min-h-[28rem] flex-col !p-0 lg:min-h-0',
+                    'flex min-h-[28rem] flex-col gap-0 !p-4 lg:min-h-0',
                 ]"
             >
-                <label
-                    for="solution-code"
-                    class="border-b border-border px-4 py-3 text-sm font-medium"
-                >
-                    Код решения
-                </label>
-                <textarea
-                    id="solution-code"
+                <CodeFunctionEditor
                     v-model="code"
-                    class="min-h-[28rem] w-full flex-1 resize-none rounded-b-2xl border-0 bg-background p-4 font-mono text-sm leading-relaxed focus:ring-0 focus:outline-none lg:min-h-0"
-                    spellcheck="false"
-                    placeholder="// ваш код"
+                    name="code"
+                    id="solution-code"
+                    label="Код решения"
+                    :parameters="task.function_parameters"
+                    hint="Меняйте только тело между фигурными скобками — объявление solve задано тренажёром."
+                    :rows="16"
                 />
             </div>
         </div>

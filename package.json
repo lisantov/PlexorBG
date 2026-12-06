@@ -8,7 +8,8 @@
         "dev": "vp dev",
         "check": "vp check",
         "check:fix": "vp check --fix",
-        "types:check": "vue-tsc --noEmit"
+        "types:check": "vue-tsc --noEmit",
+        "test:task-sandbox": "cd scripts/task-tests/fixtures/smoke && npx vitest run"
     },
     "dependencies": {
         "@inertiajs/vite": "^3.0.0",
@@ -35,6 +36,7 @@
         "typescript": "^5.2.2",
         "vite": "^8.0.0",
         "vite-plus": "0.3.0",
+        "vitest": "^4.1.11",
         "vue-tsc": "^2.2.4"
     },
     "optionalDependencies": {

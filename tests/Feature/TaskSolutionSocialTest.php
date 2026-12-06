@@ -10,6 +10,7 @@ use App\Models\SolutionSession;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\TaskTestFixtures;
 use Tests\TestCase;
 
 class TaskSolutionSocialTest extends TestCase
@@ -65,9 +66,9 @@ class TaskSolutionSocialTest extends TestCase
             'title' => 'Sample',
             'description' => 'Desc',
             'content' => 'Write code',
-            'reference_code' => '',
             'answer' => '42',
             'status' => TaskStatus::APPROVED,
+            ...TaskTestFixtures::publishedTaskTestAttributes(),
         ]);
     }
 

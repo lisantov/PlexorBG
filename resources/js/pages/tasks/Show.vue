@@ -137,11 +137,39 @@ const solutionCommentForm = (id: string) =>
             v-if="tab === 'task'"
             :class="[pagePanelClass, 'mb-8 space-y-5']"
         >
-            <section
-                class="rounded-xl border-2 border-border/80 bg-background/50 p-5 text-base leading-relaxed whitespace-pre-wrap"
-            >
-                {{ task.content }}
+            <section class="space-y-2">
+                <h2 class="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+                    Условие
+                </h2>
+                <div
+                    class="rounded-xl border-2 border-border/80 bg-background/50 p-5 text-base leading-relaxed whitespace-pre-wrap"
+                >
+                    {{ task.content }}
+                </div>
             </section>
+
+            <dl
+                v-if="task.sample_input || task.sample_output"
+                class="grid gap-3 rounded-xl border border-border p-4 text-sm sm:grid-cols-[10rem_1fr]"
+            >
+                <template v-if="task.sample_input">
+                    <dt class="text-muted-foreground">Пример входа</dt>
+                    <dd class="font-mono whitespace-pre-wrap">
+                        {{ task.sample_input }}
+                    </dd>
+                </template>
+                <template v-if="task.sample_output">
+                    <dt class="text-muted-foreground">Пример выхода</dt>
+                    <dd class="font-mono whitespace-pre-wrap">
+                        {{ task.sample_output }}
+                    </dd>
+                </template>
+            </dl>
+
+            <p class="text-xs text-muted-foreground font-mono">
+                Сигнатура решения:
+                <span class="text-foreground">solve({{ task.function_parameters }})</span>
+            </p>
             <div class="flex flex-wrap items-center gap-3">
                 <Button v-if="user" as-child>
                     <Link :href="taskSolve(task.id)">Решить задачу</Link>

@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\Task\CreateTaskAction;
 use App\Actions\Task\ArchiveTaskAction;
+use App\Actions\Task\CreateTaskAction;
 use App\Actions\Task\UpdateTaskAction;
+use App\Services\TaskTestGenerationService;
 use App\Enums\TaskStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\TaskRequest;
@@ -16,6 +17,7 @@ use Inertia\Response;
 
 class TaskController extends Controller
 {
+    public function __construct(private readonly TaskTestGenerationService $testGeneration) {}
     /**
      * Форма создания тренажёра администратором.
      */
@@ -29,11 +31,12 @@ class TaskController extends Controller
      */
     public function store(TaskRequest $request, CreateTaskAction $createTask): RedirectResponse
     {
-        $createTask->execute($request->user(), $request->validated(), TaskStatus::APPROVED);
+        $task = $createTask->execute($request->user(), $request->validated(), TaskStatus::CREATED);
+        $this->testGeneration->scheduleAdminPublish($task);
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Тренажёр опубликован.',
+            'message' => 'Запущена генерация автотестов. Тренажёр появится в каталоге после успешной проверки эталона.',
         ]);
 
         return to_route('admin.tasks.index');
@@ -50,9 +53,15 @@ class TaskController extends Controller
                 'title' => $task->title,
                 'description' => $task->description,
                 'content' => $task->content,
-                'reference_code' => $task->reference_code,
+                'reference_code' => $task->referenceBody(),
+                'function_parameters' => $task->functionParameters(),
+                'sample_input' => $task->sample_input,
                 'answer' => $task->answer,
                 'status' => $task->status()->value,
+                'automated_test_code' => $task->automated_test_code,
+                'test_generation_status' => $task->testGenerationStatus()->value,
+                'test_generation_error' => $task->test_generation_error,
+                'tests_generated_at' => $task->tests_generated_at?->toIso8601String(),
             ],
         ]);
     }
@@ -67,6 +76,10 @@ class TaskController extends Controller
             'description' => $request->string('description')->toString(),
             'content' => $request->string('content')->toString(),
             'reference_code' => $request->string('reference_code')->toString(),
+            'function_parameters' => $request->string('function_parameters')->toString(),
+            'sample_input' => $request->filled('sample_input')
+                ? $request->string('sample_input')->toString()
+                : null,
             'answer' => $request->string('answer')->toString(),
         ];
 
@@ -77,7 +90,20 @@ class TaskController extends Controller
             }
         }
 
+        $previousBody = $task->referenceBody();
+        $previousParameters = $task->functionParameters();
+        $wasApproved = $task->status() === TaskStatus::APPROVED;
+
         $updateTask->execute($task, $data);
+
+        $task->refresh();
+
+        $referenceChanged = $task->referenceBody() !== $previousBody
+            || $task->functionParameters() !== $previousParameters;
+
+        if ($wasApproved && $referenceChanged) {
+            $this->testGeneration->scheduleRegeneration($task);
+        }
 
         Inertia::flash('toast', [
             'type' => 'success',

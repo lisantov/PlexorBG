@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\TaskStatus;
+use App\Support\TaskSolutionCode;
 use App\Models\Commentary;
 use App\Models\Solution;
 use App\Models\Task;
@@ -159,6 +160,9 @@ class TaskService
                 'title' => $task->title,
                 'description' => $task->description,
                 'content' => $task->content,
+                'function_parameters' => $task->functionParameters(),
+                'sample_input' => $task->sample_input,
+                'sample_output' => $task->answer,
                 'created_at' => $task->created_at?->toIso8601String(),
                 ...$task->likeProps(),
             ],
@@ -293,6 +297,8 @@ class TaskService
                 'description' => $item->description,
                 'author' => $item->user?->login,
                 'created_at' => $item->created_at?->toIso8601String(),
+                'test_generation_status' => $item->testGenerationStatus()->value,
+                'test_generation_error' => $item->test_generation_error,
             ])
             ->all();
     }
@@ -314,11 +320,18 @@ class TaskService
      */
     public function solveTaskPayload(Task $task): array
     {
+        $parameters = $task->functionParameters();
+
         return [
             'id' => $task->id,
             'title' => $task->title,
             'description' => $task->description,
             'content' => $task->content,
+            'function_parameters' => $parameters,
+            'sample_input' => $task->sample_input,
+            'sample_output' => $task->answer,
+            'signature_open' => TaskSolutionCode::openingLine($parameters),
+            'signature_close' => TaskSolutionCode::closingLine(),
         ];
     }
 

@@ -45,6 +45,8 @@ Route::middleware(['auth'])->post('tasks/solutions/{solution}/like', [SolutionLi
     ->name('tasks.solutions.like.toggle');
 Route::middleware(['auth'])->group(function () {
     Route::get('tasks/{task}/solve', [SolveController::class, 'show'])->name('tasks.solve');
+    Route::get('tasks/{task}/solve/poll', [SolveController::class, 'poll'])
+        ->name('tasks.solve.poll');
     Route::post('tasks/{task}/solve/submit', [SolveController::class, 'submit'])
         ->middleware('throttle:30,1')
         ->name('tasks.solve.submit');

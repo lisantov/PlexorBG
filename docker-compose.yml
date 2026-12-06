@@ -21,6 +21,9 @@ services:
             - DB_DATABASE=plexorBG
             - DB_USERNAME=plexor
             - DB_PASSWORD=plexor
+            - QUEUE_CONNECTION=database
+            - CACHE_STORE=database
+            - TASK_SOLUTION_RUNNER=local
 
     web:
         image: nginx:alpine
@@ -68,14 +71,26 @@ services:
         depends_on:
             - db
 
+    task-test-runner:
+        build:
+            context: .
+            dockerfile: ./deploy/task-test-runner/Dockerfile
+        image: plexor-task-test-runner
+        profiles:
+            - build-only
+
     queue:
-        image: laravel-inertia-app
+        build:
+            context: .
+            dockerfile: ./deploy/queue/Dockerfile
+        image: plexor-queue
         container_name: plexor-queue
         restart: unless-stopped
         working_dir: /var/www
         volumes:
             - ./:/var/www
             - laravel_storage:/var/www/storage
+            - /var/run/docker.sock:/var/run/docker.sock
         networks:
             - plexor-network
         depends_on:
@@ -89,7 +104,12 @@ services:
             - DB_USERNAME=plexor
             - DB_PASSWORD=plexor
             - QUEUE_CONNECTION=database
-        command: php artisan queue:work --tries=3 --timeout=120 --sleep=3
+            - CACHE_STORE=database
+            - TASK_SOLUTION_RUNNER=isolated
+            - TASK_TEST_DOCKER_BINARY=/usr/local/bin/docker
+            - TASK_TEST_HOST_PROJECT_ROOT=${PWD}
+            - TASK_TEST_RUNNER_IMAGE=plexor-task-test-runner
+        command: ["php", "artisan", "queue:work", "--tries=3", "--timeout=120", "--sleep=3"]
 
     vite:
         image: node:20-alpine

@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Task;
 use App\Support\TaskSolutionCode;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
 use Throwable;
@@ -62,26 +61,21 @@ class TaskTestRunner
             return TaskTestRunResult::failure('Код автотестов слишком длинный.');
         }
 
-        $basePath = base_path();
-        $sandbox = storage_path('app/task-test-sandbox/'.Str::uuid()->toString());
+        $sandbox = null;
 
         try {
-            File::ensureDirectoryExists($sandbox);
-
-            File::put($sandbox.'/solution.mjs', $referenceCode);
-            File::put($sandbox.'/solution.test.ts', $testCode);
-            File::put($sandbox.'/vitest.config.ts', $this->vitestConfigContents());
-            File::put($sandbox.'/package.json', json_encode([
-                'private' => true,
-                'type' => 'module',
-            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            $sandbox = TaskTestSandbox::create($referenceCode, $testCode);
+            File::put(
+                $sandbox.'/vitest.config.ts',
+                TaskTestSandbox::localVitestConfig(),
+            );
 
             $timeout = (int) config('task_tests.runner.process_timeout');
             $npx = (string) config('task_tests.runner.npx_binary');
 
             $process = new Process(
                 [$npx, 'vitest', 'run', '--config', $sandbox.'/vitest.config.ts', '--root', $sandbox],
-                $basePath,
+                base_path(),
                 null,
                 null,
                 $timeout,
@@ -101,30 +95,9 @@ class TaskTestRunner
         } catch (Throwable $exception) {
             return TaskTestRunResult::failure($exception->getMessage());
         } finally {
-            if (File::isDirectory($sandbox)) {
-                File::deleteDirectory($sandbox);
+            if ($sandbox !== null) {
+                TaskTestSandbox::delete($sandbox);
             }
         }
-    }
-
-    private function vitestConfigContents(): string
-    {
-        $base = str_replace('\\', '/', base_path());
-
-        return <<<TS
-import { defineConfig } from 'vitest/config';
-
-export default defineConfig({
-    resolve: {
-        alias: {
-            vitest: '{$base}/node_modules/vitest',
-        },
-    },
-    test: {
-        include: ['**/*.test.ts'],
-        environment: 'node',
-    },
-});
-TS;
     }
 }

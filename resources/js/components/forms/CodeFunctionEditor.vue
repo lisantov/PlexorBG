@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import InputError from '@/components/forms/InputError.vue';
 import { Label } from '@/components/ui/label';
 import { closingLine, normalizeParameters, openingLine } from '@/lib/taskSolutionCode';
@@ -43,6 +43,57 @@ const body = computed({
     set: (value: string) => emit('update:modelValue', value),
 });
 
+const textareaRef = ref<HTMLTextAreaElement | null>(null);
+const indentUnit = '    ';
+
+const applyEditorValue = (el: HTMLTextAreaElement, value: string, cursor: number) => {
+    body.value = value;
+    void nextTick(() => {
+        el.selectionStart = cursor;
+        el.selectionEnd = cursor;
+    });
+};
+
+const insertAtCursor = (el: HTMLTextAreaElement, text: string) => {
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const value = el.value;
+    const next = value.slice(0, start) + text + value.slice(end);
+    applyEditorValue(el, next, start + text.length);
+};
+
+const insertNewlineWithIndent = (el: HTMLTextAreaElement) => {
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const value = el.value;
+    const before = value.slice(0, start);
+    const after = value.slice(end);
+    const lineStart = before.lastIndexOf('\n') + 1;
+    const currentLine = before.slice(lineStart);
+    const indent = currentLine.match(/^\s*/)?.[0] ?? '';
+    const extra = /\{\s*$/.test(currentLine) ? indentUnit : '';
+    const insert = `\n${indent}${extra}`;
+
+    applyEditorValue(el, before + insert + after, start + insert.length);
+};
+
+const onEditorKeydown = (event: KeyboardEvent) => {
+    const el = textareaRef.value;
+    if (!el || props.readonly) {
+        return;
+    }
+
+    if (event.key === 'Tab') {
+        event.preventDefault();
+        insertAtCursor(el, indentUnit);
+        return;
+    }
+
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        insertNewlineWithIndent(el);
+    }
+};
 </script>
 
 <template>
@@ -58,13 +109,15 @@ const body = computed({
             >
             <textarea
                 v-if="!readonly"
+                ref="textareaRef"
                 :id="id"
                 :name="name"
                 v-model="body"
                 :rows="rows"
                 :required="required"
-                class="w-full resize-y border-0 bg-background px-3 py-2 font-mono text-sm leading-relaxed focus:ring-0 focus:outline-none"
+                class="w-full resize-y border-0 bg-background px-3 py-2 font-mono text-sm leading-relaxed whitespace-pre focus:ring-0 focus:outline-none"
                 spellcheck="false"
+                @keydown="onEditorKeydown"
             />
             <pre
                 v-else

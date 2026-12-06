@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
+import { toast } from 'vue-sonner';
 import SolveController from '@/actions/App/Http/Controllers/Tasks/SolveController';
 import CodeFunctionEditor from '@/components/forms/CodeFunctionEditor.vue';
 import PageLayout from '@/components/layout/PageLayout.vue';
@@ -8,9 +9,32 @@ import { pagePanelClass } from '@/lib/layout';
 import { Button } from '@/components/ui/button';
 import { show as taskShow, index as tasksIndex } from '@/routes/tasks';
 
+type VerificationTest = {
+    name: string;
+    status: string;
+    message: string | null;
+};
+
+type VerificationReport = {
+    passed: boolean;
+    summary: string | null;
+    tests: VerificationTest[];
+    raw_log?: string | null;
+};
+
 type SessionPayload = {
     id: string;
     code: string;
+    status: string;
+    verification_status:
+        | 'none'
+        | 'pending'
+        | 'running'
+        | 'passed'
+        | 'failed'
+        | 'error';
+    verification_report: VerificationReport | null;
+    verification_checked_at: string | null;
 };
 
 type SolveTask = {
@@ -30,10 +54,122 @@ type Props = {
     session: SessionPayload;
 };
 
+type PollResponse = {
+    redirect?: string;
+    toast?: { type: 'success'; message: string };
+    session?: SessionPayload | null;
+};
+
 const props = defineProps<Props>();
 
 const code = ref(props.session.code);
 const busy = ref(false);
+const verificationStatus = ref(props.session.verification_status);
+const verificationReport = ref(props.session.verification_report);
+const verificationCheckedAt = ref(props.session.verification_checked_at);
+
+const isVerifying = computed(() =>
+    ['pending', 'running'].includes(verificationStatus.value),
+);
+
+const failedTests = computed(() => {
+    const report = verificationReport.value;
+    if (!report?.tests?.length) {
+        return [];
+    }
+
+    return report.tests.filter((test) => test.status !== 'passed');
+});
+
+let pollTimer: ReturnType<typeof setInterval> | null = null;
+
+const stopPolling = () => {
+    if (pollTimer !== null) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+    }
+};
+
+const applySessionSnapshot = (session: SessionPayload) => {
+    verificationStatus.value = session.verification_status;
+    verificationReport.value = session.verification_report;
+    verificationCheckedAt.value = session.verification_checked_at;
+
+    if (session.id === props.session.id && session.code !== '') {
+        code.value = session.code;
+    }
+};
+
+const pollVerification = async () => {
+    try {
+        const response = await fetch(`/tasks/${props.task.id}/solve/poll`, {
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            credentials: 'same-origin',
+        });
+
+        if (!response.ok) {
+            return;
+        }
+
+        const data = (await response.json()) as PollResponse;
+
+        if (data.redirect) {
+            stopPolling();
+            if (data.toast?.message) {
+                toast.success(data.toast.message);
+            }
+            router.visit(data.redirect);
+
+            return;
+        }
+
+        if (data.session) {
+            applySessionSnapshot(data.session);
+        }
+    } catch {
+        // Следующий poll повторит запрос.
+    }
+};
+
+const startPolling = () => {
+    if (pollTimer !== null) {
+        return;
+    }
+
+    void pollVerification();
+    pollTimer = setInterval(() => {
+        void pollVerification();
+    }, 2500);
+};
+
+watch(
+    () => props.session,
+    (session) => {
+        verificationStatus.value = session.verification_status;
+        verificationReport.value = session.verification_report;
+        verificationCheckedAt.value = session.verification_checked_at;
+        code.value = session.code;
+    },
+    { deep: true },
+);
+
+watch(
+    verificationStatus,
+    (status) => {
+        if (status === 'pending' || status === 'running') {
+            startPolling();
+            return;
+        }
+
+        stopPolling();
+    },
+    { immediate: true },
+);
+
+onUnmounted(stopPolling);
 
 const postWithCode = (url: string, onSuccess?: () => void) => {
     busy.value = true;
@@ -46,11 +182,9 @@ const postWithCode = (url: string, onSuccess?: () => void) => {
                 busy.value = false;
             },
             onSuccess: (page) => {
-                const payload = page.props.session as
-                    | SessionPayload
-                    | undefined;
+                const payload = page.props.session as SessionPayload | undefined;
                 if (payload) {
-                    code.value = payload.code;
+                    applySessionSnapshot(payload);
                 }
                 onSuccess?.();
             },
@@ -148,10 +282,75 @@ const resetSolution = () => {
                     </template>
                 </dl>
 
+                <div
+                    v-if="isVerifying"
+                    class="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm text-primary"
+                    role="status"
+                >
+                    Идёт проверка решения… Дождитесь результатов автотестов.
+                </div>
+
+                <div
+                    v-else-if="
+                        verificationStatus === 'failed' ||
+                        verificationStatus === 'error'
+                    "
+                    class="max-w-full space-y-3 overflow-hidden rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm"
+                >
+                    <p class="font-medium text-destructive">
+                        {{
+                            verificationStatus === 'error'
+                                ? 'Не удалось выполнить проверку'
+                                : 'Решение не прошло автотесты'
+                        }}
+                    </p>
+                    <p
+                        v-if="verificationReport?.summary"
+                        class="break-words text-sm leading-relaxed text-foreground"
+                    >
+                        {{ verificationReport.summary }}
+                    </p>
+                    <p v-else class="text-sm text-muted-foreground">
+                        Смотрите список тестов и блок «Подробности запуска»
+                        ниже.
+                    </p>
+                    <ul v-if="failedTests.length" class="space-y-2 text-xs">
+                        <li
+                            v-for="test in failedTests"
+                            :key="test.name"
+                            class="max-w-full overflow-hidden rounded border border-border/80 bg-background/80 p-2"
+                        >
+                            <div class="break-words font-medium">
+                                {{ test.name }}
+                            </div>
+                            <pre
+                                v-if="test.message"
+                                class="mt-1 max-h-48 overflow-y-auto font-mono text-xs break-words whitespace-pre-wrap text-muted-foreground"
+                                >{{ test.message }}</pre
+                            >
+                        </li>
+                    </ul>
+                    <details
+                        v-if="verificationReport?.raw_log"
+                        :open="failedTests.length === 0"
+                        class="rounded border border-border/80 bg-background/60 p-2 text-xs"
+                    >
+                        <summary
+                            class="cursor-pointer select-none font-medium text-muted-foreground"
+                        >
+                            Подробности запуска (технический лог)
+                        </summary>
+                        <pre
+                            class="mt-2 max-h-48 overflow-y-auto font-mono break-words whitespace-pre-wrap text-muted-foreground"
+                            >{{ verificationReport.raw_log }}</pre
+                        >
+                    </details>
+                </div>
+
                 <div class="flex flex-col gap-3 border-t border-border pt-4">
                     <Button
                         type="button"
-                        :disabled="busy"
+                        :disabled="busy || isVerifying"
                         @click="submitSolution"
                     >
                         Отправить решение
@@ -159,7 +358,7 @@ const resetSolution = () => {
                     <Button
                         type="button"
                         variant="secondary"
-                        :disabled="busy"
+                        :disabled="busy || isVerifying"
                         @click="finishSession"
                     >
                         Завершить сессию
@@ -167,7 +366,7 @@ const resetSolution = () => {
                     <Button
                         type="button"
                         variant="outline"
-                        :disabled="busy"
+                        :disabled="busy || isVerifying"
                         @click="resetSolution"
                     >
                         Сбросить решение

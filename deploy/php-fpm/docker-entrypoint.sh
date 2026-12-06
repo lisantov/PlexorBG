@@ -54,8 +54,23 @@ ensure_storage_link() {
     }
 }
 
+is_queue_worker() {
+    for arg in "$@"; do
+        if [ "$arg" = "queue:work" ]; then
+            return 0
+        fi
+    done
+
+    return 1
+}
+
 fix_permissions
 wait_for_database
+
+if is_queue_worker "$@"; then
+    exec docker-php-entrypoint "$@"
+fi
+
 run_migrations
 ensure_storage_link
 

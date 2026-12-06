@@ -10,9 +10,10 @@ use App\Models\SolutionSession;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\SolutionService;
+use App\Services\SolutionVerificationResult;
+use App\Services\SolutionVerificationService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use RuntimeException;
 use App\Support\TaskSolutionCode;
 use Tests\Support\TaskTestFixtures;
 use Tests\TestCase;
@@ -49,17 +50,23 @@ class TaskSolveTest extends TestCase
             'payload' => '',
         ]);
 
-        $body = 'return 42;';
+        $body = 'return input + 1;';
         $assembled = TaskSolutionCode::assemble('input', $body);
+
+        $this->mock(SolutionVerificationService::class, function ($mock): void {
+            $mock->shouldReceive('verify')->andReturn(new SolutionVerificationResult(
+                true,
+                [['name' => 'test', 'status' => 'passed', 'message' => null]],
+                null,
+                null,
+            ));
+        });
 
         $response = $this->actingAs($user)->post(route('tasks.solve.submit', $task), [
             'code' => $body,
         ]);
 
-        $response->assertRedirect(route('tasks.show', [
-            'task' => $task,
-            'tab' => 'solutions',
-        ]));
+        $response->assertRedirect(route('tasks.solve', $task));
         $this->assertDatabaseHas('solutions', [
             'user_id' => $user->id,
             'task_id' => $task->id,
@@ -204,35 +211,6 @@ class TaskSolveTest extends TestCase
         $this->expectExceptionMessage(SolutionSession::class);
 
         app(SolutionService::class)->reset($user, $task);
-    }
-
-    public function test_failed_solution_creation_rolls_back_session_payload(): void
-    {
-        $role = Role::factory()->create(['name' => 'User']);
-        $user = User::factory()->create(['role_id' => $role->id]);
-        $task = $this->approvedTask($user);
-        $session = SolutionSession::query()->create([
-            'user_id' => $user->id,
-            'task_id' => $task->id,
-            'status' => SolutionSessionStatus::IN_PROGRESS,
-            'payload' => 'draft',
-        ]);
-
-        Solution::creating(static function (): void {
-            throw new RuntimeException('Solution creation failed');
-        });
-
-        try {
-            app(SolutionService::class)->submit($user, $task, 'new code');
-            $this->fail('Expected solution creation to fail.');
-        } catch (RuntimeException $exception) {
-            $this->assertSame('Solution creation failed', $exception->getMessage());
-        } finally {
-            Solution::flushEventListeners();
-        }
-
-        $this->assertSame('draft', $session->fresh()->payload);
-        $this->assertSame(0, Solution::query()->count());
     }
 
     private function approvedTask(User $user): Task

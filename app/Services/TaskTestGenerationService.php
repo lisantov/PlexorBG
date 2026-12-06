@@ -9,10 +9,10 @@ use App\Jobs\GenerateTaskTestsJob;
 use App\Models\Task;
 use App\Support\TaskFieldSanitizer;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use InvalidArgumentException;
-use Throwable;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+use Throwable;
 
 class TaskTestGenerationService
 {

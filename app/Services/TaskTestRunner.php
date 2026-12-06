@@ -11,9 +11,6 @@ use Throwable;
 
 class TaskTestRunner
 {
-    /**
-     * Прогоняет эталон тренажёра (тело + параметры из БД) против Vitest-сьюта.
-     */
     public function runForTask(Task $task, string $testCode): TaskTestRunResult
     {
         $task->refresh();
@@ -29,9 +26,6 @@ class TaskTestRunner
         return $this->runAssembledModule($module, $testCode);
     }
 
-    /**
-     * Прогоняет Vitest против уже собранного solution.mjs и сгенерированного сьюта.
-     */
     public function runReferenceAgainstTests(string $referenceCode, string $testCode): TaskTestRunResult
     {
         return $this->runAssembledModule($referenceCode, $testCode);

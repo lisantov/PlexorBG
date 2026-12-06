@@ -9,9 +9,6 @@ use Illuminate\Support\Collection;
 
 class CommentaryService
 {
-    /**
-     * Создаёт комментарий к полиморфной сущности.
-     */
     public function store(Model $commentable, User $user, string $content, ?string $parentId = null): Commentary
     {
         return $commentable->comments()->create([
@@ -21,11 +18,6 @@ class CommentaryService
         ]);
     }
 
-    /**
-     * Загружает плоский список комментариев с автором для сущности.
-     *
-     * @return Collection<int, Commentary>
-     */
     public function flatFor(Model $commentable, ?User $user = null): Collection
     {
         return Commentary::query()
@@ -36,11 +28,6 @@ class CommentaryService
             ->get();
     }
 
-    /**
-     * Строит древовидное представление комментариев для фронтенда.
-     *
-     * @return list<array<string, mixed>>
-     */
     public function treeFor(Model $commentable, ?User $user = null): array
     {
         return Commentary::toTree($this->flatFor($commentable, $user));

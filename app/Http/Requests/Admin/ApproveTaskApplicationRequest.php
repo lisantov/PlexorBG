@@ -11,9 +11,6 @@ class ApproveTaskApplicationRequest extends FormRequest
         return $this->user()?->canModerateTaskApplications() ?? false;
     }
 
-    /**
-     * @return array<string, array<int, string>>
-     */
     public function rules(): array
     {
         return [

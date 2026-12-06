@@ -12,9 +12,6 @@ class SolutionLikeController extends Controller
 {
     public function __construct(private readonly LikeService $likes) {}
 
-    /**
-     * Переключает лайк решения.
-     */
     public function toggle(Request $request, Solution $solution): RedirectResponse
     {
         $this->likes->ensureSolutionIsPublic($solution);

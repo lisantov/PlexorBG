@@ -15,9 +15,6 @@ class UserController extends Controller
 {
     public function __construct(private readonly UserService $users) {}
 
-    /**
-     * Форма редактирования пользователя.
-     */
     public function edit(User $user): Response
     {
         $user->load('role:id,name');
@@ -41,9 +38,6 @@ class UserController extends Controller
         ]);
     }
 
-    /**
-     * Сохраняет изменения пользователя из админ-панели.
-     */
     public function update(UpdateUserRequest $request, User $user): RedirectResponse
     {
         $this->users->updateFromAdmin($user, $request->validated());

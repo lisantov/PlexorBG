@@ -16,9 +16,6 @@ class SolutionCommentaryController extends Controller
         private readonly LikeService $likes,
     ) {}
 
-    /**
-     * Добавляет комментарий к решению.
-     */
     public function store(CommentaryRequest $request, Solution $solution): RedirectResponse
     {
         $this->likes->ensureSolutionIsPublic($solution);

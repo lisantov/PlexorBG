@@ -21,9 +21,6 @@ class News extends Model
     use Likeable;
     use SearchableByTitle;
 
-    /**
-     * Удаляет файл изображения при удалении новости.
-     */
     protected static function booted(): void
     {
         static::deleting(function (News $news) {
@@ -33,9 +30,6 @@ class News extends Model
         });
     }
 
-    /**
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
@@ -45,25 +39,16 @@ class News extends Model
         ];
     }
 
-    /**
-     * @return BelongsTo<User, $this>
-     */
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'author_id');
     }
 
-    /**
-     * @return MorphMany<Commentary, $this>
-     */
     public function comments(): MorphMany
     {
         return $this->morphMany(Commentary::class, 'commentable');
     }
 
-    /**
-     * Возвращает статус публикации как перечисление.
-     */
     public function status(): NewsStatus
     {
         $status = $this->getAttribute('status');
@@ -75,9 +60,6 @@ class News extends Model
         return $status;
     }
 
-    /**
-     * Возвращает публичный URL изображения новости.
-     */
     public function imageUrl(): ?string
     {
         if (! $this->image_path) {

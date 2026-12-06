@@ -16,9 +16,6 @@ class TaskController extends Controller
         private readonly CommentaryService $comments,
     ) {}
 
-    /**
-     * Отображает каталог опубликованных тренажёров.
-     */
     public function index(Request $request): Response
     {
         $sort = $request->string('sort')->toString();
@@ -31,9 +28,6 @@ class TaskController extends Controller
         ));
     }
 
-    /**
-     * Отображает страницу тренажёра с решениями и комментариями.
-     */
     public function show(Request $request, Task $task): Response
     {
         $tab = $request->string('tab')->toString();

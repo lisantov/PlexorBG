@@ -14,9 +14,6 @@ class TaskApplicationController extends Controller
 {
     public function __construct(private readonly TaskService $tasks) {}
 
-    /**
-     * Показывает список заявок текущего пользователя.
-     */
     public function index(): Response
     {
         return Inertia::render('tasks/applications/Index', [
@@ -24,17 +21,11 @@ class TaskApplicationController extends Controller
         ]);
     }
 
-    /**
-     * Форма создания новой заявки на тренажёр.
-     */
     public function create(): Response
     {
         return Inertia::render('tasks/applications/Create');
     }
 
-    /**
-     * Сохраняет заявку на рассмотрение администратором.
-     */
     public function store(
         TaskApplicationRequest $request,
         CreateTaskAction $createTask,

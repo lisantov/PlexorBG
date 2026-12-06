@@ -4,9 +4,6 @@ namespace App\Services;
 
 final class VitestJsonReportParser
 {
-    /**
-     * @return array{passed: bool, tests: list<array{name: string, status: string, message: string|null}>, summary: string|null}
-     */
     public static function parse(?string $json, string $fallbackOutput = ''): array
     {
         if ($json !== null && trim($json) !== '') {
@@ -22,10 +19,6 @@ final class VitestJsonReportParser
         return self::failureFromText(self::stripAnsi($fallbackOutput));
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array{passed: bool, tests: list<array{name: string, status: string, message: string|null}>, summary: string|null}
-     */
     private static function fromVitestReport(array $data, string $fallbackOutput): array
     {
         $tests = [];
@@ -124,9 +117,6 @@ final class VitestJsonReportParser
         ];
     }
 
-    /**
-     * @param  list<array{name: string, status: string, message: string|null}>  $tests
-     */
     private static function firstFailureMessage(array $tests): ?string
     {
         foreach ($tests as $test) {
@@ -150,9 +140,6 @@ final class VitestJsonReportParser
         return null;
     }
 
-    /**
-     * @return array{passed: bool, tests: list<array{name: string, status: string, message: string|null}>, summary: string|null}
-     */
     private static function failureFromText(string $text): array
     {
         return [

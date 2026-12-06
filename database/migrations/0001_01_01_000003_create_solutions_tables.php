@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Сессии решений (с асинхронной проверкой Vitest) и опубликованные решения.
-     */
     public function up(): void
     {
         Schema::create('solution_sessions', function (Blueprint $table) {

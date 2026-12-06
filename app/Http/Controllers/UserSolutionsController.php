@@ -11,9 +11,6 @@ class UserSolutionsController extends Controller
 {
     public function __construct(private readonly SolutionService $solutions) {}
 
-    /**
-     * Показывает список решений текущего пользователя.
-     */
     public function index(Request $request): Response
     {
         return Inertia::render('profile/Solutions', [

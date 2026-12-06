@@ -14,19 +14,11 @@ class Request extends Model
 {
     use HasUuids;
 
-    /**
-     * @return MorphTo<Model, $this>
-     */
     public function object(): MorphTo
     {
         return $this->morphTo();
     }
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [

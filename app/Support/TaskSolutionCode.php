@@ -8,9 +8,6 @@ final class TaskSolutionCode
 {
     public const DEFAULT_PARAMETERS = 'input';
 
-    /**
-     * Собирает полный модуль эталона/решения из параметров и тела функции.
-     */
     public static function assemble(string $parameters, string $body): string
     {
         $parameters = self::normalizeParameters($parameters);
@@ -19,9 +16,6 @@ final class TaskSolutionCode
         return sprintf("export function solve(%s) {\n%s\n}\n", $parameters, $body);
     }
 
-    /**
-     * Возвращает только тело функции, отбрасывая обёртку export function solve.
-     */
     public static function normalizeBody(string $code, string $parameters): string
     {
         $code = trim($code);
@@ -41,9 +35,6 @@ final class TaskSolutionCode
         return $code;
     }
 
-    /**
-     * Запрещает повторное объявление функции в редактируемой части.
-     */
     public static function ensureBodyOnly(string $body, string $errorField = 'reference_code'): void
     {
         if (preg_match('/\bexport\s+function\s+solve\s*\(/', $body) === 1) {
@@ -53,9 +44,6 @@ final class TaskSolutionCode
         }
     }
 
-    /**
-     * Нормализует список параметров для сигнатуры solve.
-     */
     public static function normalizeParameters(?string $parameters): string
     {
         $parameters = trim((string) ($parameters ?? ''));

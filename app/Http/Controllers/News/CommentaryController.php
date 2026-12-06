@@ -12,9 +12,6 @@ class CommentaryController extends Controller
 {
     public function __construct(private readonly CommentaryService $comments) {}
 
-    /**
-     * Добавляет комментарий к новости.
-     */
     public function store(CommentaryRequest $request, News $news): RedirectResponse
     {
         $this->comments->store(

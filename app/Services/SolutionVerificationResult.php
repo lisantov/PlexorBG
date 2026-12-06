@@ -4,9 +4,6 @@ namespace App\Services;
 
 readonly class SolutionVerificationResult
 {
-    /**
-     * @param  list<array{name: string, status: string, message: string|null}>  $tests
-     */
     public function __construct(
         public bool $passed,
         public array $tests,
@@ -15,9 +12,6 @@ readonly class SolutionVerificationResult
         public bool $isRunnerError = false,
     ) {}
 
-    /**
-     * @return array<string, mixed>
-     */
     public function toReportArray(): array
     {
         return [

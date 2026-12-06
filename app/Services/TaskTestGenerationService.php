@@ -16,11 +16,6 @@ use Throwable;
 
 class TaskTestGenerationService
 {
-    /**
-     * Ставит в очередь генерацию автотестов для одобрения заявки.
-     *
-     * @param  array{reference_code?: string|null, answer?: string|null}  $edits
-     */
     public function scheduleForApproval(Task $task, array $edits): void
     {
         $this->ensurePendingApplication($task);
@@ -44,11 +39,6 @@ class TaskTestGenerationService
         GenerateTaskTestsJob::dispatch($task->id, TaskTestGenerationIntent::Approve);
     }
 
-    /**
-     * Создаёт тренажёр и ставит генерацию для публикации админом.
-     *
-     * @param  array<string, mixed>  $fields
-     */
     public function scheduleAdminPublish(Task $task): void
     {
         $reference = $task->referenceBody();
@@ -67,9 +57,6 @@ class TaskTestGenerationService
         GenerateTaskTestsJob::dispatch($task->id, TaskTestGenerationIntent::AdminPublish);
     }
 
-    /**
-     * Ставит регенерацию после смены эталона у опубликованного тренажёра.
-     */
     public function scheduleRegeneration(Task $task): void
     {
         if ($task->status() !== TaskStatus::APPROVED) {
@@ -94,9 +81,6 @@ class TaskTestGenerationService
         GenerateTaskTestsJob::dispatch($task->id, TaskTestGenerationIntent::Regenerate);
     }
 
-    /**
-     * Генерирует, прогоняет эталон и сохраняет результат (вызывается из джобы).
-     */
     public function process(
         Task $task,
         TaskTestGenerationIntent $intent,
@@ -137,9 +121,6 @@ class TaskTestGenerationService
         $task->update($updates);
     }
 
-    /**
-     * @param  string|null  $previousTestCode  Сьют до регенерации (для отката).
-     */
     private function handleFailure(
         Task $task,
         TaskTestGenerationIntent $intent,
@@ -172,9 +153,6 @@ class TaskTestGenerationService
         ]);
     }
 
-    /**
-     * @param  array{reference_code?: string|null, answer?: string|null}  $edits
-     */
     private function applyOptionalEdits(Task $task, array $edits): void
     {
         $candidate = array_intersect_key($edits, array_flip([

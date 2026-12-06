@@ -12,9 +12,6 @@ class ProfileController extends Controller
 {
     public function __construct(private readonly UserService $users) {}
 
-    /**
-     * Сохраняет изменения профиля.
-     */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $this->users->updateProfile($request->user(), $request->validated());

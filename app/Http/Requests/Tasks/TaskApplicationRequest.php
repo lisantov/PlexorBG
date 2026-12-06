@@ -13,9 +13,6 @@ class TaskApplicationRequest extends FormRequest
         return $user !== null && ! $user->isAdmin();
     }
 
-    /**
-     * @return array<string, array<int, string>>
-     */
     public function rules(): array
     {
         return [

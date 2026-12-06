@@ -12,9 +12,6 @@ class LikeController extends Controller
 {
     public function __construct(private readonly LikeService $likes) {}
 
-    /**
-     * Переключает лайк тренажёра.
-     */
     public function toggle(Request $request, Task $task): RedirectResponse
     {
         $this->likes->ensureTaskIsApproved($task);

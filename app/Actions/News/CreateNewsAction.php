@@ -12,9 +12,6 @@ class CreateNewsAction
 {
     public function __construct(private readonly NewsService $news) {}
 
-    /**
-     * Создаёт новость с опциональным изображением.
-     */
     public function execute(
         User $author,
         string $title,

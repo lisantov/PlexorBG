@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\News\CreateNewsAction;
-use App\Enums\NewsStatus;
 use App\Actions\News\ArchiveNewsAction;
+use App\Actions\News\CreateNewsAction;
 use App\Actions\News\UpdateNewsAction;
+use App\Enums\NewsStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\NewsRequest;
 use App\Http\Requests\Admin\UpdateNewsRequest;
@@ -16,17 +16,11 @@ use Inertia\Response;
 
 class NewsController extends Controller
 {
-    /**
-     * Форма создания новости в админ-панели.
-     */
     public function create(): Response
     {
         return Inertia::render('admin/news/Create');
     }
 
-    /**
-     * Публикует новую новость.
-     */
     public function store(NewsRequest $request, CreateNewsAction $createNews): RedirectResponse
     {
         $status = NewsStatus::tryFrom($request->string('status')->toString()) ?? NewsStatus::PUBLISHED;
@@ -47,9 +41,6 @@ class NewsController extends Controller
         return to_route('admin.news.index');
     }
 
-    /**
-     * Форма редактирования новости.
-     */
     public function edit(News $news): Response
     {
         return Inertia::render('admin/news/Edit', [
@@ -63,9 +54,6 @@ class NewsController extends Controller
         ]);
     }
 
-    /**
-     * Сохраняет изменения новости.
-     */
     public function update(UpdateNewsRequest $request, UpdateNewsAction $updateNews, News $news): RedirectResponse
     {
         $status = $request->filled('status')
@@ -89,9 +77,6 @@ class NewsController extends Controller
         return to_route('admin.news.index');
     }
 
-    /**
-     * Удаляет новость.
-     */
     public function destroy(News $news, ArchiveNewsAction $archiveNews): RedirectResponse
     {
         $archiveNews->execute($news);

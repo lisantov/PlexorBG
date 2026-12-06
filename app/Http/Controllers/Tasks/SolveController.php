@@ -21,9 +21,6 @@ class SolveController extends Controller
         private readonly TaskService $tasks,
     ) {}
 
-    /**
-     * Открывает редактор решения для тренажёра.
-     */
     public function show(Task $task): Response|RedirectResponse
     {
         $user = request()->user();
@@ -41,9 +38,6 @@ class SolveController extends Controller
         ]);
     }
 
-    /**
-     * Статус проверки для polling без создания новой сессии.
-     */
     public function poll(Task $task): JsonResponse
     {
         $user = request()->user();
@@ -71,9 +65,6 @@ class SolveController extends Controller
         ]);
     }
 
-    /**
-     * Отправляет код решения на публикацию.
-     */
     public function submit(StoreSolutionCodeRequest $request, Task $task): RedirectResponse
     {
         $this->solutions->submit(
@@ -90,9 +81,6 @@ class SolveController extends Controller
         return to_route('tasks.solve', $task);
     }
 
-    /**
-     * Завершает сессию решения без публикации.
-     */
     public function finish(FinishSolutionSessionRequest $request, Task $task): RedirectResponse
     {
         $code = $request->filled('code') ? $request->string('code')->toString() : null;
@@ -106,9 +94,6 @@ class SolveController extends Controller
         return to_route('tasks.show', $task);
     }
 
-    /**
-     * Сбрасывает код в редакторе.
-     */
     public function reset(Task $task): RedirectResponse
     {
         $user = request()->user();

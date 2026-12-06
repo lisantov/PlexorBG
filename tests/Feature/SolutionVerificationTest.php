@@ -213,9 +213,6 @@ class SolutionVerificationTest extends TestCase
         $this->actingAs($user)->get(route('tasks.solve', $task))->assertNotFound();
     }
 
-    /**
-     * @return array{0: User, 1: Task}
-     */
     private function userAndTask(): array
     {
         $role = Role::factory()->create(['name' => 'User']);

@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Таблицы для session, cache, queue и сброса пароля (драйверы database).
-     */
     public function up(): void
     {
         Schema::create('sessions', function (Blueprint $table) {

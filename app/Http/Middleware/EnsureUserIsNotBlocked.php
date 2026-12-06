@@ -9,11 +9,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserIsNotBlocked
 {
-    /**
-     * Завершает сеанс заблокированного пользователя.
-     *
-     * @param  Closure(Request): Response  $next
-     */
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();

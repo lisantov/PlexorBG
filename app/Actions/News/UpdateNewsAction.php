@@ -11,9 +11,6 @@ class UpdateNewsAction
 {
     public function __construct(private readonly NewsService $news) {}
 
-    /**
-     * Обновляет новость и при необходимости заменяет изображение.
-     */
     public function execute(
         News $news,
         string $title,

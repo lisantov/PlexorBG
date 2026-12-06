@@ -15,9 +15,6 @@ class HomeController extends Controller
         private readonly TaskService $tasks,
     ) {}
 
-    /**
-     * Отображает главную страницу с новостями и топом тренажёров.
-     */
     public function index(): Response
     {
         return Inertia::render('Home', [

@@ -14,17 +14,11 @@ class SessionController extends Controller
 {
     public function __construct(private readonly AuthService $auth) {}
 
-    /**
-     * Форма входа в систему.
-     */
     public function create(): Response
     {
         return Inertia::render('auth/Login');
     }
 
-    /**
-     * Выполняет аутентификацию пользователя.
-     */
     public function store(LoginRequest $request): RedirectResponse
     {
         $this->auth->login(
@@ -39,9 +33,6 @@ class SessionController extends Controller
         return redirect()->intended(route('home'));
     }
 
-    /**
-     * Завершает сеанс пользователя.
-     */
     public function destroy(Request $request): RedirectResponse
     {
         $this->auth->logout($request);

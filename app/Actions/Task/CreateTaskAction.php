@@ -10,11 +10,6 @@ use InvalidArgumentException;
 
 class CreateTaskAction
 {
-    /**
-     * Создаёт тренажёр или заявку с указанным статусом.
-     *
-     * @param  array<string, mixed>  $fields
-     */
     public function execute(User $author, array $fields, TaskStatus $status): Task
     {
         $fields = TaskFieldSanitizer::sanitize($fields);
@@ -32,11 +27,6 @@ class CreateTaskAction
         ]);
     }
 
-    /**
-     * Извлекает обязательное строковое поле из массива данных.
-     *
-     * @param  array<string, mixed>  $fields
-     */
     private function requiredString(array $fields, string $name): string
     {
         $value = $fields[$name] ?? null;
@@ -48,11 +38,6 @@ class CreateTaskAction
         return $value;
     }
 
-    /**
-     * Извлекает необязательное строковое поле с пустой строкой по умолчанию.
-     *
-     * @param  array<string, mixed>  $fields
-     */
     private function optionalString(array $fields, string $name): string
     {
         if (($fields[$name] ?? null) === null) {
@@ -62,9 +47,6 @@ class CreateTaskAction
         return $this->requiredString($fields, $name);
     }
 
-    /**
-     * @param  array<string, mixed>  $fields
-     */
     private function nullableString(array $fields, string $name): ?string
     {
         $value = $fields[$name] ?? null;

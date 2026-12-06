@@ -7,9 +7,6 @@ use Illuminate\Support\Str;
 
 class TaskTestSandbox
 {
-    /**
-     * Создаёт временный каталог Vitest и возвращает абсолютный путь.
-     */
     public static function create(string $solutionModule, string $testCode): string
     {
         $solutionModule = trim($solutionModule);
@@ -43,9 +40,6 @@ class TaskTestSandbox
         }
     }
 
-    /**
-     * Абсолютный путь sandbox для `-v` при `docker run` с хоста (Docker socket в queue-контейнере).
-     */
     public static function dockerBindMountPath(string $absoluteSandboxPath): string
     {
         $hostRoot = rtrim(str_replace('\\', '/', (string) config('task_tests.isolated_runner.host_project_root')), '/');
@@ -61,9 +55,6 @@ class TaskTestSandbox
         return $hostRoot.'/'.$relative;
     }
 
-    /**
-     * Конфиг для локального прогона (vitest из корня репозитория).
-     */
     public static function localVitestConfig(): string
     {
         $base = str_replace('\\', '/', base_path());
@@ -85,9 +76,6 @@ export default defineConfig({
 TS;
     }
 
-    /**
-     * Конфиг для изолированного runner-образа (vitest уже в PATH образа).
-     */
     public static function isolatedVitestConfig(): string
     {
         return <<<'TS'

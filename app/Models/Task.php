@@ -4,17 +4,17 @@ namespace App\Models;
 
 use App\Enums\TaskStatus;
 use App\Enums\TaskTestGenerationStatus;
-use App\Support\TaskSolutionCode;
 use App\Models\Concerns\Likeable;
 use App\Models\Concerns\SearchableByTitle;
+use App\Support\TaskSolutionCode;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
-use UnexpectedValueException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use UnexpectedValueException;
 
 #[Table(key: 'id', keyType: 'string', incrementing: false)]
 #[Fillable([
@@ -38,53 +38,31 @@ class Task extends Model
     use Likeable;
     use SearchableByTitle;
 
-    /**
-     * Заявки, привязанные к тренажёру.
-     *
-     * @return MorphMany<Request, $this>
-     */
     public function requests(): MorphMany
     {
         return $this->morphMany(Request::class, 'object');
     }
 
-    /**
-     * Автор тренажёра.
-     *
-     * @return BelongsTo<User, $this>
-     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
-    /**
-     * @return HasMany<Solution, $this>
-     */
     public function solutions(): HasMany
     {
         return $this->hasMany(Solution::class);
     }
 
-    /**
-     * @return HasMany<SolutionSession, $this>
-     */
     public function solutionSessions(): HasMany
     {
         return $this->hasMany(SolutionSession::class);
     }
 
-    /**
-     * @return MorphMany<Commentary, $this>
-     */
     public function comments(): MorphMany
     {
         return $this->morphMany(Commentary::class, 'commentable');
     }
 
-    /**
-     * Возвращает статус тренажёра как перечисление.
-     */
     public function status(): TaskStatus
     {
         $status = $this->getAttribute('status');
@@ -96,9 +74,6 @@ class Task extends Model
         return $status;
     }
 
-    /**
-     * Статус генерации автотестов.
-     */
     public function testGenerationStatus(): TaskTestGenerationStatus
     {
         $status = $this->getAttribute('test_generation_status');
@@ -110,17 +85,11 @@ class Task extends Model
         return $status;
     }
 
-    /**
-     * Идёт ли асинхронная генерация автотестов.
-     */
     public function isTestGenerationPending(): bool
     {
         return $this->testGenerationStatus() === TaskTestGenerationStatus::Pending;
     }
 
-    /**
-     * Список параметров функции solve для сигнатуры.
-     */
     public function functionParameters(): string
     {
         $value = $this->getAttribute('function_parameters');
@@ -128,9 +97,6 @@ class Task extends Model
         return TaskSolutionCode::normalizeParameters(is_string($value) ? $value : null);
     }
 
-    /**
-     * Тело эталонного решения (без export function).
-     */
     public function referenceBody(): string
     {
         return TaskSolutionCode::normalizeBody(
@@ -139,9 +105,6 @@ class Task extends Model
         );
     }
 
-    /**
-     * Полный ES-модуль эталона для Vitest.
-     */
     public function assembledReferenceCode(): string
     {
         $body = $this->referenceBody();

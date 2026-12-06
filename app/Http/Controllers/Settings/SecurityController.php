@@ -12,9 +12,6 @@ class SecurityController extends Controller
 {
     public function __construct(private readonly UserService $users) {}
 
-    /**
-     * Обновляет пароль пользователя.
-     */
     public function update(PasswordUpdateRequest $request): RedirectResponse
     {
         $this->users->updatePassword($request->user(), $request->password);

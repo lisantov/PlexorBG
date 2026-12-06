@@ -2,17 +2,11 @@
 
 namespace App\Actions\Task;
 
-use App\Enums\TaskStatus;
 use App\Models\Task;
 use App\Support\TaskFieldSanitizer;
 
 class UpdateTaskAction
 {
-    /**
-     * Обновляет поля тренажёра из проверенных данных формы.
-     *
-     * @param  array<string, mixed>  $data
-     */
     public function execute(Task $task, array $data): void
     {
         $data = TaskFieldSanitizer::sanitize($data);

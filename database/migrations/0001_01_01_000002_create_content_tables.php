@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Новости, тренажёры и полиморфные запросы (requests).
-     */
     public function up(): void
     {
         Schema::create('news', function (Blueprint $table) {

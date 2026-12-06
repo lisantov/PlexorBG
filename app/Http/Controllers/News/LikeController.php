@@ -12,9 +12,6 @@ class LikeController extends Controller
 {
     public function __construct(private readonly LikeService $likes) {}
 
-    /**
-     * Переключает лайк новости.
-     */
     public function toggle(Request $request, News $news): RedirectResponse
     {
         $this->likes->toggle($news, $request->user());

@@ -10,9 +10,6 @@ use Inertia\Response;
 
 class AccountController extends Controller
 {
-    /**
-     * Единая страница настроек аккаунта.
-     */
     public function show(Request $request): Response
     {
         return Inertia::render('settings/Account', [

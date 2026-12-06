@@ -8,9 +8,6 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class RejectTaskApplicationAction
 {
-    /**
-     * Отклоняет заявку на публикацию тренажёра.
-     */
     public function execute(Task $task): void
     {
         if ($task->status() !== TaskStatus::CREATED) {

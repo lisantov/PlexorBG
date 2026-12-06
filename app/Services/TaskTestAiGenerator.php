@@ -9,9 +9,6 @@ use RuntimeException;
 
 class TaskTestAiGenerator
 {
-    /**
-     * Генерирует исходный код Vitest для эталонного решения тренажёра.
-     */
     public function generateForTask(Task $task): string
     {
         $apiKey = config('task_tests.xai.api_key');

@@ -17,9 +17,6 @@ class TaskApplicationModerationController extends Controller
 {
     public function __construct(private readonly TaskService $tasks) {}
 
-    /**
-     * Список заявок, доступных модератору для рассмотрения.
-     */
     public function index(Request $request): Response
     {
         $user = $request->user();
@@ -36,12 +33,9 @@ class TaskApplicationModerationController extends Controller
         ]);
     }
 
-    /**
-     * Карточка заявки для модерации.
-     */
     public function show(Request $request, Task $task): Response
     {
-        /** @var User $user */
+
         $user = $request->user();
         $this->tasks->ensureUserCanModerateApplication($task, $user);
 
@@ -54,9 +48,6 @@ class TaskApplicationModerationController extends Controller
         ]);
     }
 
-    /**
-     * Одобряет заявку.
-     */
     public function approve(
         ApproveTaskApplicationRequest $request,
         ApproveTaskApplicationAction $approve,
@@ -75,12 +66,9 @@ class TaskApplicationModerationController extends Controller
         return redirect($this->applicationsListHref($user));
     }
 
-    /**
-     * Отклоняет заявку.
-     */
     public function reject(Request $request, RejectTaskApplicationAction $reject, Task $task): RedirectResponse
     {
-        /** @var User $user */
+
         $user = $request->user();
         $this->tasks->ensureUserCanModerateApplication($task, $user);
 
@@ -94,9 +82,6 @@ class TaskApplicationModerationController extends Controller
         return redirect($this->applicationsListHref($user));
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     private function applicationPayload(Task $task): array
     {
         return [

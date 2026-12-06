@@ -5,12 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\Task\ArchiveTaskAction;
 use App\Actions\Task\CreateTaskAction;
 use App\Actions\Task\UpdateTaskAction;
-use App\Services\TaskTestGenerationService;
 use App\Enums\TaskStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\TaskRequest;
 use App\Http\Requests\Admin\UpdateTaskRequest;
 use App\Models\Task;
+use App\Services\TaskTestGenerationService;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -18,17 +18,12 @@ use Inertia\Response;
 class TaskController extends Controller
 {
     public function __construct(private readonly TaskTestGenerationService $testGeneration) {}
-    /**
-     * Форма создания тренажёра администратором.
-     */
+
     public function create(): Response
     {
         return Inertia::render('admin/tasks/Create');
     }
 
-    /**
-     * Публикует новый тренажёр сразу в статусе approved.
-     */
     public function store(TaskRequest $request, CreateTaskAction $createTask): RedirectResponse
     {
         $task = $createTask->execute($request->user(), $request->validated(), TaskStatus::CREATED);
@@ -42,9 +37,6 @@ class TaskController extends Controller
         return to_route('admin.tasks.index');
     }
 
-    /**
-     * Форма редактирования тренажёра.
-     */
     public function edit(Task $task): Response
     {
         return Inertia::render('admin/tasks/Edit', [
@@ -66,9 +58,6 @@ class TaskController extends Controller
         ]);
     }
 
-    /**
-     * Сохраняет изменения тренажёра.
-     */
     public function update(UpdateTaskRequest $request, UpdateTaskAction $updateTask, Task $task): RedirectResponse
     {
         $data = [
@@ -113,9 +102,6 @@ class TaskController extends Controller
         return to_route('admin.tasks.index');
     }
 
-    /**
-     * Удаляет тренажёр.
-     */
     public function destroy(Task $task, ArchiveTaskAction $archiveTask): RedirectResponse
     {
         $archiveTask->execute($task);

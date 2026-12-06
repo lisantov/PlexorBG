@@ -20,11 +20,6 @@ use Illuminate\Validation\ValidationException;
 
 class SolutionService
 {
-    /**
-     * Список опубликованных решений пользователя для профиля.
-     *
-     * @return list<array<string, mixed>>
-     */
     public function listForProfile(User $user): array
     {
         return Solution::query()
@@ -42,9 +37,6 @@ class SolutionService
             ->all();
     }
 
-    /**
-     * Находит активную сессию или создаёт новую для пользователя и тренажёра.
-     */
     public function findOrCreateSession(User $user, Task $task): SolutionSession
     {
         $this->ensureSolvable($task);
@@ -64,9 +56,6 @@ class SolutionService
         ]);
     }
 
-    /**
-     * Сохраняет тело решения и ставит асинхронную проверку Vitest.
-     */
     public function submit(User $user, Task $task, string $code): void
     {
         $this->ensureSolvable($task);
@@ -86,9 +75,6 @@ class SolutionService
         VerifySolutionJob::dispatch($session->id, $user->id.':'.$task->id);
     }
 
-    /**
-     * Применяет результат прогона Vitest (вызывается из очереди).
-     */
     public function applyVerificationResult(SolutionSession $session, SolutionVerificationResult $result): void
     {
         $session->refresh();
@@ -137,9 +123,6 @@ class SolutionService
         ]);
     }
 
-    /**
-     * Завершает активную сессию решения, при необходимости сохраняя код.
-     */
     public function finish(User $user, Task $task, ?string $code): void
     {
         $this->ensureSolvable($task);
@@ -156,9 +139,6 @@ class SolutionService
         $session->update($updates);
     }
 
-    /**
-     * Сбрасывает код в активной сессии решения.
-     */
     public function reset(User $user, Task $task): void
     {
         $this->ensureSolvable($task);
@@ -174,9 +154,6 @@ class SolutionService
         ]);
     }
 
-    /**
-     * @return array{0: string, 1: string} Тело и собранный модуль.
-     */
     private function normalizeSolutionCode(Task $task, string $code): array
     {
         $parameters = $task->functionParameters();
@@ -215,9 +192,6 @@ class SolutionService
         }
     }
 
-    /**
-     * Нужно ли один раз показать успех публикации (кеш от job или недавнее решение в БД).
-     */
     public function takePublicationCelebration(User $user, Task $task): bool
     {
         $key = $this->publicationRedirectCacheKey($user->id, $task->id);
@@ -268,9 +242,6 @@ class SolutionService
         return 'solution-published:'.$userId.':'.$taskId;
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function sessionPayloadForEditor(SolutionSession $session): array
     {
         return [
@@ -283,19 +254,11 @@ class SolutionService
         ];
     }
 
-    /**
-     * Возвращает активную сессию или выбрасывает исключение, если её нет.
-     */
     private function activeSessionFor(User $user, Task $task): SolutionSession
     {
         return $this->activeSessionQuery($user, $task)->firstOrFail();
     }
 
-    /**
-     * Строит запрос для поиска незавершённой сессии пользователя.
-     *
-     * @return Builder<SolutionSession>
-     */
     private function activeSessionQuery(User $user, Task $task): Builder
     {
         return SolutionSession::query()

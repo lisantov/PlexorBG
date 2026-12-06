@@ -3,7 +3,6 @@ FROM laravel-inertia-app
 ARG DOCKER_VERSION=27.4.0
 ARG TARGETARCH=amd64
 
-# Только CLI: daemon на хосте, общение через /var/run/docker.sock.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl \
     && rm -rf /var/lib/apt/lists/* \

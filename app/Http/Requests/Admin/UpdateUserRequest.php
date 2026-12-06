@@ -12,9 +12,6 @@ class UpdateUserRequest extends FormRequest
         return $this->user()?->isAdmin() ?? false;
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function rules(): array
     {
         $userId = $this->route('user')?->id ?? $this->route('user');

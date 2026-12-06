@@ -25,9 +25,6 @@ class VerifySolutionJob implements ShouldQueue
         public string $overlapKey,
     ) {}
 
-    /**
-     * @return list<object>
-     */
     public function middleware(): array
     {
         return [
@@ -35,9 +32,6 @@ class VerifySolutionJob implements ShouldQueue
         ];
     }
 
-    /**
-     * @return list<string>
-     */
     public function tags(): array
     {
         return ['solution-verify', 'session:'.$this->sessionId];

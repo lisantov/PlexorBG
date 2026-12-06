@@ -73,9 +73,6 @@ class IsolatedDockerVitestRunner implements SolutionVerificationRunner
         }
     }
 
-    /**
-     * @return array{json: ?string, log: ?string}
-     */
     private static function collectRunArtifacts(string $sandbox, string $mountSource, Process $process): array
     {
         $stdout = self::readSandboxFile($sandbox.'/vitest.stdout');

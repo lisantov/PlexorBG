@@ -8,11 +8,6 @@ use Illuminate\Support\Facades\Auth;
 
 class UserService
 {
-    /**
-     * Список пользователей для админ-панели.
-     *
-     * @return list<array<string, mixed>>
-     */
     public function listForAdmin(
         string $search,
         string $sort,
@@ -58,11 +53,6 @@ class UserService
             ->all();
     }
 
-    /**
-     * Обновляет данные пользователя из админ-панели.
-     *
-     * @param  array{login: string, email: string, role_id: string, is_blocked?: bool}  $data
-     */
     public function updateFromAdmin(User $user, array $data): void
     {
         $user->fill([
@@ -74,9 +64,6 @@ class UserService
         $user->save();
     }
 
-    /**
-     * Разбирает фильтр блокировки пользователей.
-     */
     public function parseBlockedFilter(string $value): ?bool
     {
         return match ($value) {
@@ -86,9 +73,6 @@ class UserService
         };
     }
 
-    /**
-     * Обрезает строку поиска.
-     */
     private function normalizeSearch(string $search): string
     {
         $search = trim($search);
@@ -98,20 +82,13 @@ class UserService
 
         return $search;
     }
-    /**
-     * Сохраняет изменения профиля пользователя.
-     *
-     * @param  array<string, mixed>  $data
-     */
+
     public function updateProfile(User $user, array $data): void
     {
         $user->fill($data);
         $user->save();
     }
 
-    /**
-     * Удаляет аккаунт пользователя и завершает его сеанс.
-     */
     public function deleteAccount(User $user, Request $request): void
     {
         Auth::logout();
@@ -122,9 +99,6 @@ class UserService
         $request->session()->regenerateToken();
     }
 
-    /**
-     * Обновляет пароль пользователя.
-     */
     public function updatePassword(User $user, string $password): void
     {
         $user->forceFill([

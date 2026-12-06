@@ -32,9 +32,6 @@ TS;
         return TaskSolutionCode::assemble(self::FUNCTION_PARAMETERS, self::REFERENCE_BODY);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public static function publishedTaskTestAttributes(): array
     {
         return [

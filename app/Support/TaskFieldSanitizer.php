@@ -4,12 +4,6 @@ namespace App\Support;
 
 final class TaskFieldSanitizer
 {
-    /**
-     * Нормализует поля тренажёра перед сохранением.
-     *
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
     public static function sanitize(array $data): array
     {
         $parameters = TaskSolutionCode::normalizeParameters(

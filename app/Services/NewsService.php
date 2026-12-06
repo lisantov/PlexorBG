@@ -11,11 +11,6 @@ use Illuminate\Support\Facades\Storage;
 
 class NewsService
 {
-    /**
-     * Возвращает последние новости для главной страницы.
-     *
-     * @return list<array<string, mixed>>
-     */
     public function latestForHome(int $limit = 3): array
     {
         return $this->publishedQuery()
@@ -26,11 +21,6 @@ class NewsService
             ->all();
     }
 
-    /**
-     * Формирует список новостей для публичного каталога.
-     *
-     * @return array{items: list<array<string, mixed>>, sort: string, search: string}
-     */
     public function listForIndex(string $sort, string $search, ?User $user): array
     {
         $sort = $this->normalizeSort($sort);
@@ -58,11 +48,6 @@ class NewsService
         ];
     }
 
-    /**
-     * Собирает данные для страницы одной новости.
-     *
-     * @return array{news: array<string, mixed>, comments: list<array<string, mixed>>, comments_count: int}
-     */
     public function showPayload(News $news, ?User $user, CommentaryService $comments): array
     {
         $news->load('author:id,login');
@@ -84,11 +69,6 @@ class NewsService
         ];
     }
 
-    /**
-     * Возвращает новости для вкладки админ-панели.
-     *
-     * @return list<array<string, mixed>>
-     */
     public function listForAdmin(?NewsStatus $status, string $search, string $sort): array
     {
         $search = $this->normalizeSearch($search);
@@ -122,9 +102,6 @@ class NewsService
             ->all();
     }
 
-    /**
-     * Разбирает параметр фильтра статуса новостей в админ-панели.
-     */
     public function parseAdminStatusFilter(string $value): ?NewsStatus
     {
         if ($value === '' || $value === 'all') {
@@ -134,9 +111,6 @@ class NewsService
         return NewsStatus::tryFrom($value);
     }
 
-    /**
-     * Проверяет, доступна ли новость для публичного просмотра.
-     */
     public function ensurePubliclyVisible(News $news, ?User $user): void
     {
         if ($news->status() === NewsStatus::PUBLISHED) {
@@ -150,9 +124,6 @@ class NewsService
         abort(404);
     }
 
-    /**
-     * Сохраняет изображение новости на диск public.
-     */
     public function storeImage(UploadedFile $file): string
     {
         $path = $file->store('news', 'public');
@@ -164,9 +135,6 @@ class NewsService
         return $path;
     }
 
-    /**
-     * Удаляет файл изображения, если он существует.
-     */
     public function deleteImage(?string $path): void
     {
         if ($path && Storage::disk('public')->exists($path)) {
@@ -174,9 +142,6 @@ class NewsService
         }
     }
 
-    /**
-     * Приводит параметр сортировки к допустимому значению.
-     */
     public function normalizeSort(string $sort): string
     {
         if (! in_array($sort, ['latest', 'likes'], true)) {
@@ -186,9 +151,6 @@ class NewsService
         return $sort;
     }
 
-    /**
-     * Обрезает строку поиска до допустимой длины.
-     */
     public function normalizeSearch(string $search): string
     {
         $search = trim($search);
@@ -200,19 +162,11 @@ class NewsService
         return $search;
     }
 
-    /**
-     * Базовый запрос только для опубликованных новостей.
-     */
     private function publishedQuery()
     {
         return News::query()->where('status', NewsStatus::PUBLISHED);
     }
 
-    /**
-     * Формирует карточку новости для главной страницы.
-     *
-     * @return array<string, mixed>
-     */
     private function homeCard(News $news): array
     {
         return [
@@ -223,11 +177,6 @@ class NewsService
         ];
     }
 
-    /**
-     * Формирует карточку новости для списка.
-     *
-     * @return array<string, mixed>
-     */
     private function indexCard(News $news): array
     {
         return [
@@ -242,11 +191,6 @@ class NewsService
         ];
     }
 
-    /**
-     * Формирует полное описание новости для страницы просмотра.
-     *
-     * @return array<string, mixed>
-     */
     private function detailCard(News $news): array
     {
         return [

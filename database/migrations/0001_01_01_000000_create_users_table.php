@@ -7,9 +7,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Роли и учётные записи (базовая доменная схема auth).
-     */
     public function up(): void
     {
         Schema::create('roles', function (Blueprint $table) {
@@ -29,9 +26,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Удаляет таблицы пользователей и ролей.
-     */
     public function down(): void
     {
         Schema::dropIfExists('users');

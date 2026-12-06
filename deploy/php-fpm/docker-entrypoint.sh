@@ -40,8 +40,6 @@ ensure_storage_link() {
 
     mkdir -p "$storage_target"
 
-    # На bind-mount с хоста public/storage часто оказывается каталогом, а не ссылкой.
-    # Laravel --force снимает только symlink, поэтому готовим путь вручную.
     if [ -L "$public_link" ]; then
         rm -f "$public_link"
     elif [ -e "$public_link" ]; then

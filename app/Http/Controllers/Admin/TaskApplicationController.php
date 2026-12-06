@@ -7,7 +7,6 @@ use App\Actions\Task\RejectTaskApplicationAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ApproveTaskApplicationRequest;
 use App\Models\Task;
-use App\Models\User;
 use App\Services\TaskService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,12 +17,9 @@ class TaskApplicationController extends Controller
 {
     public function __construct(private readonly TaskService $tasks) {}
 
-    /**
-     * Показывает детали заявки на тренажёр.
-     */
     public function show(Request $request, Task $task): Response
     {
-        /** @var User $user */
+
         $user = $request->user();
         $this->tasks->ensureUserCanModerateApplication($task, $user);
 
@@ -49,15 +45,12 @@ class TaskApplicationController extends Controller
         ]);
     }
 
-    /**
-     * Одобряет заявку и публикует тренажёр.
-     */
     public function approve(
         ApproveTaskApplicationRequest $request,
         ApproveTaskApplicationAction $approve,
         Task $task,
     ): RedirectResponse {
-        /** @var User $user */
+
         $user = $request->user();
         $this->tasks->ensureUserCanModerateApplication($task, $user);
 
@@ -71,12 +64,9 @@ class TaskApplicationController extends Controller
         return to_route('admin.applications.index');
     }
 
-    /**
-     * Отклоняет заявку на тренажёр.
-     */
     public function reject(Request $request, RejectTaskApplicationAction $reject, Task $task): RedirectResponse
     {
-        /** @var User $user */
+
         $user = $request->user();
         $this->tasks->ensureUserCanModerateApplication($task, $user);
 

@@ -16,9 +16,6 @@ class CommentaryController extends Controller
         private readonly LikeService $likes,
     ) {}
 
-    /**
-     * Добавляет комментарий к тренажёру.
-     */
     public function store(CommentaryRequest $request, Task $task): RedirectResponse
     {
         $this->likes->ensureTaskIsApproved($task);

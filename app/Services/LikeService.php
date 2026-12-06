@@ -10,9 +10,6 @@ use Illuminate\Database\Eloquent\Model;
 
 class LikeService
 {
-    /**
-     * Переключает лайк пользователя для переданной сущности.
-     */
     public function toggle(Model $likeable, User $user): void
     {
         $existing = $likeable->likes()->where('user_id', $user->id)->first();
@@ -26,9 +23,6 @@ class LikeService
         $likeable->likes()->create(['user_id' => $user->id]);
     }
 
-    /**
-     * Проверяет, что тренажёр опубликован и доступен для социальных действий.
-     */
     public function ensureTaskIsApproved(Task $task): void
     {
         if ($task->status() !== TaskStatus::APPROVED) {
@@ -36,9 +30,6 @@ class LikeService
         }
     }
 
-    /**
-     * Проверяет, что решение принадлежит опубликованному тренажёру.
-     */
     public function ensureSolutionIsPublic(Solution $solution): void
     {
         $solution->loadMissing('task');

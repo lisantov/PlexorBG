@@ -130,7 +130,7 @@ const pollVerification = async () => {
             applySessionSnapshot(data.session);
         }
     } catch {
-        // Следующий poll повторит запрос.
+
     }
 };
 

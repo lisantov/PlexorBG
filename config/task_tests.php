@@ -2,10 +2,6 @@
 
 return [
 
-    /*
-    | Каталог sandbox для Vitest. Не storage_path(): в Docker compose storage часто
-    | на named volume, а docker run монтирует пути с хоста (TASK_TEST_HOST_PROJECT_ROOT).
-    */
     'sandbox' => [
         'path' => env('TASK_TEST_SANDBOX_PATH', base_path('var/task-test-sandbox')),
     ],
@@ -30,7 +26,7 @@ return [
     'isolated_runner' => [
         'docker_binary' => env('TASK_TEST_DOCKER_BINARY', 'docker'),
         'image' => env('TASK_TEST_RUNNER_IMAGE', 'plexor-task-test-runner'),
-        // Путь к корню репозитория на хосте: docker run из контейнера queue монтирует пути хоста, не /var/www.
+
         'host_project_root' => env('TASK_TEST_HOST_PROJECT_ROOT', base_path()),
         'memory' => env('TASK_TEST_RUNNER_MEMORY', '512m'),
         'cpus' => env('TASK_TEST_RUNNER_CPUS', '1'),

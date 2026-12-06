@@ -3,21 +3,15 @@
 namespace App\Services;
 
 use App\Enums\TaskStatus;
-use App\Support\TaskSolutionCode;
 use App\Models\Commentary;
 use App\Models\Solution;
 use App\Models\Task;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
+use App\Support\TaskSolutionCode;
 use Illuminate\Support\Carbon;
 
 class TaskService
 {
-    /**
-     * Возвращает топ тренажёров по лайкам за указанный период.
-     *
-     * @return list<array<string, mixed>>
-     */
     public function topTasksSince(Carbon $since): array
     {
         return array_values(Task::query()
@@ -43,11 +37,6 @@ class TaskService
             ->all());
     }
 
-    /**
-     * Формирует список опубликованных тренажёров для каталога.
-     *
-     * @return array{items: list<array<string, mixed>>, sort: string, search: string}
-     */
     public function listApprovedForIndex(string $sort, string $search, ?User $user): array
     {
         $sort = $this->normalizeSort($sort);
@@ -82,11 +71,6 @@ class TaskService
         ];
     }
 
-    /**
-     * Собирает данные для страницы опубликованного тренажёра.
-     *
-     * @return array<string, mixed>
-     */
     public function showApprovedPayload(
         Task $task,
         ?User $user,
@@ -173,11 +157,6 @@ class TaskService
         ];
     }
 
-    /**
-     * Возвращает заявки пользователя на создание тренажёров.
-     *
-     * @return list<array<string, mixed>>
-     */
     public function userApplications(User $user): array
     {
         return Task::query()
@@ -200,11 +179,6 @@ class TaskService
             ->all();
     }
 
-    /**
-     * Список опубликованных тренажёров для админ-панели.
-     *
-     * @return list<array<string, mixed>>
-     */
     public function listForAdmin(?TaskStatus $status = null): array
     {
         $query = Task::query()->latest();
@@ -225,9 +199,6 @@ class TaskService
             ->all();
     }
 
-    /**
-     * Разбирает параметр фильтра статуса тренажёров в админ-панели.
-     */
     public function parseAdminStatusFilter(string $value): ?TaskStatus
     {
         if ($value === '' || $value === 'all') {
@@ -237,11 +208,6 @@ class TaskService
         return TaskStatus::tryFrom($value);
     }
 
-    /**
-     * Список ожидающих заявок на тренажёры для админ-панели.
-     *
-     * @return list<array<string, mixed>>
-     */
     public function listPendingApplicationsForAdmin(): array
     {
         return $this->mapPendingApplicationList(
@@ -250,11 +216,6 @@ class TaskService
         );
     }
 
-    /**
-     * Список ожидающих заявок для модератора (без собственных заявок).
-     *
-     * @return list<array<string, mixed>>
-     */
     public function listPendingApplicationsForModerator(User $moderator): array
     {
         return $this->mapPendingApplicationList(
@@ -265,9 +226,6 @@ class TaskService
         );
     }
 
-    /**
-     * Проверяет, что пользователь может рассматривать конкретную заявку.
-     */
     public function ensureUserCanModerateApplication(Task $task, User $user): void
     {
         $this->ensurePendingApplication($task);
@@ -281,10 +239,6 @@ class TaskService
         }
     }
 
-    /**
-     * @param  Builder<Task>  $query
-     * @return list<array<string, mixed>>
-     */
     private function mapPendingApplicationList($query): array
     {
         return $query
@@ -303,9 +257,6 @@ class TaskService
             ->all();
     }
 
-    /**
-     * Проверяет, что заявка находится в статусе ожидания рассмотрения.
-     */
     public function ensurePendingApplication(Task $task): void
     {
         if ($task->status() !== TaskStatus::CREATED) {
@@ -313,11 +264,6 @@ class TaskService
         }
     }
 
-    /**
-     * Формирует данные тренажёра для страницы решения задачи.
-     *
-     * @return array<string, mixed>
-     */
     public function solveTaskPayload(Task $task): array
     {
         $parameters = $task->functionParameters();
@@ -335,9 +281,6 @@ class TaskService
         ];
     }
 
-    /**
-     * Приводит параметр сортировки к допустимому значению.
-     */
     private function normalizeSort(string $sort): string
     {
         if (! in_array($sort, ['latest', 'likes'], true)) {
@@ -347,9 +290,6 @@ class TaskService
         return $sort;
     }
 
-    /**
-     * Обрезает строку поиска до допустимой длины.
-     */
     private function normalizeSearch(string $search): string
     {
         $search = trim($search);

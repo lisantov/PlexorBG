@@ -24,9 +24,6 @@ class GenerateTaskTestsJob implements ShouldQueue
         public TaskTestGenerationIntent $intent,
     ) {}
 
-    /**
-     * @return list<object>
-     */
     public function middleware(): array
     {
         return [
@@ -34,9 +31,6 @@ class GenerateTaskTestsJob implements ShouldQueue
         ];
     }
 
-    /**
-     * @return list<string>
-     */
     public function tags(): array
     {
         return ['task-tests', 'task:'.$this->taskId];

@@ -19,9 +19,6 @@ class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    /**
-     * Создаёт роли, учётные записи и демонстрационное наполнение.
-     */
     public function run(): void
     {
         $userRole = Role::query()->firstOrCreate(['name' => 'User']);
@@ -70,9 +67,6 @@ class DatabaseSeeder extends Seeder
         }
     }
 
-    /**
-     * Создаёт новости с лайками и комментариями.
-     */
     private function seedNews(User $admin, User $user, User $moderator): void
     {
         $items = [
@@ -129,9 +123,6 @@ class DatabaseSeeder extends Seeder
         }
     }
 
-    /**
-     * Создаёт тренажёры с лайками, комментариями и решениями.
-     */
     private function seedApprovedTasks(User $admin, User $user, User $moderator): void
     {
         $tasks = [
@@ -188,7 +179,7 @@ class DatabaseSeeder extends Seeder
             ];
 
             if ($index === 0) {
-                $solutions[] = [$moderator, "print(sum(map(int, open(0))))"];
+                $solutions[] = [$moderator, 'print(sum(map(int, open(0))))'];
             }
 
             foreach ($solutions as [$author, $code]) {
@@ -197,9 +188,6 @@ class DatabaseSeeder extends Seeder
         }
     }
 
-    /**
-     * Создаёт решения к тренажёрам с лайками и комментарием.
-     */
     private function seedSolution(User $author, Task $task, string $code, User $liker, User $commenter): void
     {
         $session = SolutionSession::query()->create([
@@ -229,9 +217,6 @@ class DatabaseSeeder extends Seeder
         }
     }
 
-    /**
-     * История заявок пользователя user.
-     */
     private function seedUserApplicationHistory(User $user): void
     {
         Task::query()->create([
@@ -255,9 +240,6 @@ class DatabaseSeeder extends Seeder
         ]);
     }
 
-    /**
-     * Ожидающие заявки от других пользователей для вкладки админки.
-     */
     private function seedPendingApplicationsForAdmin(User $moderator, User $user): void
     {
         Task::query()->create([

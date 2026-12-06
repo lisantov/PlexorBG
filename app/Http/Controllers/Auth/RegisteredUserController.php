@@ -14,17 +14,11 @@ class RegisteredUserController extends Controller
 {
     public function __construct(private readonly AuthService $auth) {}
 
-    /**
-     * Форма регистрации нового пользователя.
-     */
     public function create(): Response
     {
         return Inertia::render('auth/Register');
     }
 
-    /**
-     * Регистрирует пользователя и выполняет вход.
-     */
     public function store(RegisterRequest $request): RedirectResponse
     {
         $user = $this->auth->register(

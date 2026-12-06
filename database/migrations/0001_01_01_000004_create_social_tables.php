@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Комментарии и лайки (полиморфные связи).
-     */
     public function up(): void
     {
         Schema::create('commentaries', function (Blueprint $table) {

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Trainers;
+namespace App\Services;
 
 use App\Enums\SolutionSessionStatus;
 use App\Enums\TaskStatus;
@@ -12,9 +12,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 
-class SolutionSessionService
+class SolutionService
 {
-    public function findOrCreate(User $user, Task $task): SolutionSession
+    /**
+     * Находит активную сессию или создаёт новую для пользователя и тренажёра.
+     */
+    public function findOrCreateSession(User $user, Task $task): SolutionSession
     {
         $this->ensureSolvable($task);
 
@@ -32,6 +35,9 @@ class SolutionSessionService
         ]);
     }
 
+    /**
+     * Сохраняет код решения и создаёт запись решения в транзакции.
+     */
     public function submit(User $user, Task $task, string $code): void
     {
         $this->ensureSolvable($task);
@@ -49,6 +55,9 @@ class SolutionSessionService
         });
     }
 
+    /**
+     * Завершает активную сессию решения, при необходимости сохраняя код.
+     */
     public function finish(User $user, Task $task, ?string $code): void
     {
         $this->ensureSolvable($task);
@@ -61,6 +70,9 @@ class SolutionSessionService
         $this->activeSessionFor($user, $task)->update($updates);
     }
 
+    /**
+     * Сбрасывает код в активной сессии решения.
+     */
     public function reset(User $user, Task $task): void
     {
         $this->ensureSolvable($task);
@@ -68,6 +80,9 @@ class SolutionSessionService
         $this->activeSessionFor($user, $task)->update(['payload' => '']);
     }
 
+    /**
+     * Проверяет, что тренажёр опубликован и доступен для решения.
+     */
     private function ensureSolvable(Task $task): void
     {
         if ($task->status() !== TaskStatus::APPROVED) {
@@ -75,12 +90,17 @@ class SolutionSessionService
         }
     }
 
+    /**
+     * Возвращает активную сессию или выбрасывает исключение, если её нет.
+     */
     private function activeSessionFor(User $user, Task $task): SolutionSession
     {
         return $this->activeSessionQuery($user, $task)->firstOrFail();
     }
 
     /**
+     * Строит запрос для поиска незавершённой сессии пользователя.
+     *
      * @return Builder<SolutionSession>
      */
     private function activeSessionQuery(User $user, Task $task): Builder

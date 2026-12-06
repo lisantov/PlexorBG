@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Auth;
+namespace App\Services;
 
 use App\Models\Role;
 use App\Models\User;
@@ -11,11 +11,13 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-class AuthenticationService
+class AuthService
 {
     private const int MaxLoginAttempts = 5;
 
     /**
+     * Проверяет учётные данные, выполняет вход и сбрасывает счётчик неудачных попыток.
+     *
      * @throws ValidationException
      */
     public function login(Request $request, string $identifier, string $password, bool $remember = false): void
@@ -35,6 +37,9 @@ class AuthenticationService
         RateLimiter::clear($this->throttleKey($request, $identifier));
     }
 
+    /**
+     * Создаёт нового пользователя с ролью User.
+     */
     public function register(string $login, string $email, string $password): User
     {
         $role = Role::query()->firstOrCreate(['name' => 'User']);
@@ -47,6 +52,9 @@ class AuthenticationService
         ]);
     }
 
+    /**
+     * Завершает сеанс пользователя и инвалидирует сессию.
+     */
     public function logout(Request $request): void
     {
         Auth::logout();
@@ -56,6 +64,8 @@ class AuthenticationService
     }
 
     /**
+     * Блокирует вход при превышении лимита попыток аутентификации.
+     *
      * @throws ValidationException
      */
     private function ensureIsNotRateLimited(Request $request, string $identifier): void
@@ -78,6 +88,9 @@ class AuthenticationService
         ]);
     }
 
+    /**
+     * Формирует ключ ограничения частоты для идентификатора и IP.
+     */
     private function throttleKey(Request $request, string $identifier): string
     {
         return Str::transliterate(Str::lower($identifier).'|'.$request->ip());

@@ -4,16 +4,19 @@ namespace App\Actions\News;
 
 use App\Models\News;
 use App\Models\User;
-use App\Services\News\NewsImageService;
+use App\Services\NewsService;
 use Illuminate\Http\UploadedFile;
 
-class CreateNews
+class CreateNewsAction
 {
-    public function __construct(private readonly NewsImageService $images) {}
+    public function __construct(private readonly NewsService $news) {}
 
+    /**
+     * Создаёт новость с опциональным изображением.
+     */
     public function execute(User $author, string $title, string $content, ?UploadedFile $image): News
     {
-        $imagePath = $image ? $this->images->store($image) : null;
+        $imagePath = $image ? $this->news->storeImage($image) : null;
 
         try {
             $news = new News([
@@ -27,7 +30,7 @@ class CreateNews
                 throw new \RuntimeException('Unable to create news.');
             }
         } catch (\Throwable $exception) {
-            $this->images->delete($imagePath);
+            $this->news->deleteImage($imagePath);
 
             throw $exception;
         }

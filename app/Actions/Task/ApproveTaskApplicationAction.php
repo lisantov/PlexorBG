@@ -1,17 +1,19 @@
 <?php
 
-namespace App\Actions\Trainers;
+namespace App\Actions\Task;
 
 use App\Enums\TaskStatus;
 use App\Models\Task;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
-class TransitionTrainerApplication
+class ApproveTaskApplicationAction
 {
     /**
+     * Одобряет заявку и при необходимости обновляет эталонный код и ответ.
+     *
      * @param  array{reference_code?: string|null, answer?: string|null}  $edits
      */
-    public function approve(Task $task, array $edits): void
+    public function execute(Task $task, array $edits): void
     {
         $this->ensurePending($task);
 
@@ -26,13 +28,9 @@ class TransitionTrainerApplication
         $task->update($updates);
     }
 
-    public function reject(Task $task): void
-    {
-        $this->ensurePending($task);
-
-        $task->update(['status' => TaskStatus::REJECTED]);
-    }
-
+    /**
+     * Проверяет, что заявка ещё не рассмотрена.
+     */
     private function ensurePending(Task $task): void
     {
         if ($task->status() !== TaskStatus::CREATED) {

@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\DB;
 final class TitleSearch
 {
     /**
+     * Добавляет SQL-фильтр по заголовку (кроме SQLite в тестах).
+     *
      * @template TModel of Model
      *
      * @param  Builder<TModel>  $query
@@ -29,6 +31,8 @@ final class TitleSearch
     }
 
     /**
+     * Фильтрует коллекцию по заголовку в памяти для SQLite.
+     *
      * @template TModel of Model
      *
      * @param  Collection<int, TModel>  $items

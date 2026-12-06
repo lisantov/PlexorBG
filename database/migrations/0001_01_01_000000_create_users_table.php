@@ -7,6 +7,9 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * Создаёт таблицы ролей и пользователей.
+     */
     public function up(): void
     {
         Schema::create('roles', function (Blueprint $table) {
@@ -17,7 +20,7 @@ return new class extends Migration
         Schema::create('users', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuidFor(Role::class, 'role_id')->constrained();
-            $table->string('login');
+            $table->string('login')->unique();
             $table->string('email')->unique();
             $table->string('password_hash');
             $table->rememberToken();
@@ -25,6 +28,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Удаляет таблицы пользователей и ролей.
+     */
     public function down(): void
     {
         Schema::dropIfExists('users');

@@ -23,6 +23,8 @@ class User extends Authenticatable
     use HasUuids;
 
     /**
+     * Роль пользователя в системе.
+     *
      * @return BelongsTo<Role, $this>
      */
     public function role(): BelongsTo
@@ -31,6 +33,8 @@ class User extends Authenticatable
     }
 
     /**
+     * Полиморфные заявки, связанные с пользователем.
+     *
      * @return MorphMany<Request, $this>
      */
     public function requests(): MorphMany
@@ -38,6 +42,9 @@ class User extends Authenticatable
         return $this->morphMany(Request::class, 'object');
     }
 
+    /**
+     * Проверяет, имеет ли пользователь роль администратора.
+     */
     public function isAdmin(): bool
     {
         $this->loadMissing('role');
@@ -45,11 +52,17 @@ class User extends Authenticatable
         return $this->role?->name === 'Admin';
     }
 
+    /**
+     * Возвращает имя колонки с хешем пароля для Laravel Auth.
+     */
     public function getAuthPasswordName(): string
     {
         return 'password_hash';
     }
 
+    /**
+     * Приведение типов атрибутов пользователя.
+     */
     protected function casts(): array
     {
         return [

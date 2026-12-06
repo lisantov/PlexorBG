@@ -20,6 +20,8 @@ class Task extends Model
     use Likeable;
 
     /**
+     * Заявки, привязанные к тренажёру.
+     *
      * @return MorphMany<Request, $this>
      */
     public function requests(): MorphMany
@@ -28,6 +30,8 @@ class Task extends Model
     }
 
     /**
+     * Автор тренажёра.
+     *
      * @return BelongsTo<User, $this>
      */
     public function user(): BelongsTo
@@ -59,6 +63,9 @@ class Task extends Model
         return $this->morphMany(Commentary::class, 'commentable');
     }
 
+    /**
+     * Возвращает статус тренажёра как перечисление.
+     */
     public function status(): TaskStatus
     {
         $status = $this->getAttribute('status');

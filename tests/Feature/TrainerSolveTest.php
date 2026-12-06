@@ -9,7 +9,7 @@ use App\Models\Solution;
 use App\Models\SolutionSession;
 use App\Models\Task;
 use App\Models\User;
-use App\Services\Trainers\SolutionSessionService;
+use App\Services\SolutionService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
@@ -186,7 +186,7 @@ class TrainerSolveTest extends TestCase
         $this->expectException(ModelNotFoundException::class);
         $this->expectExceptionMessage(Task::class);
 
-        app(SolutionSessionService::class)->findOrCreate($user, $task);
+        app(SolutionService::class)->findOrCreateSession($user, $task);
     }
 
     public function test_service_reports_missing_owned_active_session_as_model_not_found(): void
@@ -198,7 +198,7 @@ class TrainerSolveTest extends TestCase
         $this->expectException(ModelNotFoundException::class);
         $this->expectExceptionMessage(SolutionSession::class);
 
-        app(SolutionSessionService::class)->reset($user, $task);
+        app(SolutionService::class)->reset($user, $task);
     }
 
     public function test_failed_solution_creation_rolls_back_session_payload(): void
@@ -218,7 +218,7 @@ class TrainerSolveTest extends TestCase
         });
 
         try {
-            app(SolutionSessionService::class)->submit($user, $task, 'new code');
+            app(SolutionService::class)->submit($user, $task, 'new code');
             $this->fail('Expected solution creation to fail.');
         } catch (RuntimeException $exception) {
             $this->assertSame('Solution creation failed', $exception->getMessage());

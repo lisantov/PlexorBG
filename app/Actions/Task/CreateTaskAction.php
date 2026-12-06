@@ -1,17 +1,19 @@
 <?php
 
-namespace App\Actions\Trainers;
+namespace App\Actions\Task;
 
 use App\Enums\TaskStatus;
 use App\Models\Task;
 use App\Models\User;
 
-class CreateTrainer
+class CreateTaskAction
 {
     /**
+     * Создаёт тренажёр или заявку с указанным статусом.
+     *
      * @param  array<string, mixed>  $fields
      */
-    public function __invoke(User $author, array $fields, TaskStatus $status): Task
+    public function execute(User $author, array $fields, TaskStatus $status): Task
     {
         return Task::query()->create([
             'user_id' => $author->id,
@@ -25,6 +27,8 @@ class CreateTrainer
     }
 
     /**
+     * Извлекает обязательное строковое поле из массива данных.
+     *
      * @param  array<string, mixed>  $fields
      */
     private function requiredString(array $fields, string $name): string
@@ -39,6 +43,8 @@ class CreateTrainer
     }
 
     /**
+     * Извлекает необязательное строковое поле с пустой строкой по умолчанию.
+     *
      * @param  array<string, mixed>  $fields
      */
     private function optionalString(array $fields, string $name): string

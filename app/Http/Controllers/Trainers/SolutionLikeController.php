@@ -2,31 +2,23 @@
 
 namespace App\Http\Controllers\Trainers;
 
-use App\Enums\TaskStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Solution;
+use App\Services\LikeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class SolutionLikeController extends Controller
 {
+    public function __construct(private readonly LikeService $likes) {}
+
+    /**
+     * Переключает лайк решения.
+     */
     public function toggle(Request $request, Solution $solution): RedirectResponse
     {
-        $solution->loadMissing('task');
-
-        if ($solution->task->status() !== TaskStatus::APPROVED) {
-            abort(404);
-        }
-
-        $user = $request->user();
-
-        $existing = $solution->likes()->where('user_id', $user->id)->first();
-
-        if ($existing) {
-            $existing->delete();
-        } else {
-            $solution->likes()->create(['user_id' => $user->id]);
-        }
+        $this->likes->ensureSolutionIsPublic($solution);
+        $this->likes->toggle($solution, $request->user());
 
         return back();
     }

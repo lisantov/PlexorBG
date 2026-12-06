@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Actions\Trainers\TransitionTrainerApplication;
+use App\Actions\Task\RejectTaskApplicationAction;
 use App\Enums\TaskStatus;
 use App\Models\Role;
 use App\Models\Task;
@@ -195,7 +195,7 @@ class TrainerApplicationTest extends TestCase
         $task->update(['status' => TaskStatus::APPROVED]);
 
         try {
-            app(TransitionTrainerApplication::class)->reject($task);
+            app(RejectTaskApplicationAction::class)->execute($task);
             $this->fail('A decided application should not transition again.');
         } catch (ModelNotFoundException $exception) {
             $this->assertSame(Task::class, $exception->getModel());

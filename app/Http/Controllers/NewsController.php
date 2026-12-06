@@ -2,88 +2,36 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Commentary;
 use App\Models\News;
-use App\Support\TitleSearch;
+use App\Services\CommentaryService;
+use App\Services\NewsService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class NewsController extends Controller
 {
+    public function __construct(
+        private readonly NewsService $news,
+        private readonly CommentaryService $comments,
+    ) {}
+
+    /**
+     * Отображает список новостей с поиском и сортировкой.
+     */
     public function index(Request $request): Response
     {
         $sort = $request->string('sort')->toString();
-        if (! in_array($sort, ['latest', 'likes'], true)) {
-            $sort = 'latest';
-        }
+        $search = $request->string('search')->toString();
 
-        $search = trim($request->string('search')->toString());
-        if (strlen($search) > 100) {
-            $search = mb_substr($search, 0, 100);
-        }
-
-        $query = News::query()
-            ->with('author:id,login')
-            ->withCount('comments')
-            ->withLikeMeta($request->user());
-
-        TitleSearch::applySql($query, $search);
-
-        if ($sort === 'likes') {
-            $query->orderByDesc('likes_count')->latest();
-        } else {
-            $query->latest();
-        }
-
-        $items = TitleSearch::filterCollection($query->get(), $search)
-            ->map(fn (News $news) => [
-                'id' => $news->id,
-                'title' => $news->title,
-                'content' => $news->content,
-                'image_url' => $news->imageUrl(),
-                'author' => $news->author?->login,
-                'created_at' => $news->created_at?->toIso8601String(),
-                'comments_count' => $news->comments_count,
-                ...$news->likeProps(),
-            ]);
-
-        return Inertia::render('news/Index', [
-            'items' => $items,
-            'sort' => $sort,
-            'search' => $search,
-        ]);
+        return Inertia::render('news/Index', $this->news->listForIndex($sort, $search, $request->user()));
     }
 
+    /**
+     * Отображает страницу одной новости с комментариями.
+     */
     public function show(Request $request, News $news): Response
     {
-        $news->load('author:id,login');
-        $news->loadCount('likes');
-        if ($user = $request->user()) {
-            $news->setAttribute(
-                'liked_by_user',
-                $news->likes()->where('user_id', $user->id)->exists()
-            );
-        }
-
-        $flat = Commentary::query()
-            ->whereMorphedTo('commentable', $news)
-            ->with('user:id,login')
-            ->orderBy('created_at')
-            ->get();
-
-        return Inertia::render('news/Show', [
-            'news' => [
-                'id' => $news->id,
-                'title' => $news->title,
-                'content' => $news->content,
-                'image_url' => $news->imageUrl(),
-                'author' => $news->author?->login,
-                'created_at' => $news->created_at?->toIso8601String(),
-                ...$news->likeProps(),
-            ],
-            'comments' => Commentary::toTree($flat),
-            'comments_count' => $flat->count(),
-        ]);
+        return Inertia::render('news/Show', $this->news->showPayload($news, $request->user(), $this->comments));
     }
 }

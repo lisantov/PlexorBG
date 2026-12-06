@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\Trainers\CreateTrainer;
+use App\Actions\Task\CreateTaskAction;
+use App\Actions\Task\DeleteTaskAction;
+use App\Actions\Task\UpdateTaskAction;
 use App\Enums\TaskStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreTrainerRequest;
@@ -14,14 +16,20 @@ use Inertia\Response;
 
 class TrainerController extends Controller
 {
+    /**
+     * Форма создания тренажёра администратором.
+     */
     public function create(): Response
     {
         return Inertia::render('admin/trainers/Create');
     }
 
-    public function store(StoreTrainerRequest $request, CreateTrainer $createTrainer): RedirectResponse
+    /**
+     * Публикует новый тренажёр сразу в статусе approved.
+     */
+    public function store(StoreTrainerRequest $request, CreateTaskAction $createTask): RedirectResponse
     {
-        $createTrainer($request->user(), $request->validated(), TaskStatus::APPROVED);
+        $createTask->execute($request->user(), $request->validated(), TaskStatus::APPROVED);
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -31,6 +39,9 @@ class TrainerController extends Controller
         return to_route('admin.index', ['tab' => 'trainers']);
     }
 
+    /**
+     * Форма редактирования тренажёра.
+     */
     public function edit(Task $task): Response
     {
         return Inertia::render('admin/trainers/Edit', [
@@ -45,9 +56,12 @@ class TrainerController extends Controller
         ]);
     }
 
-    public function update(UpdateTrainerRequest $request, Task $task): RedirectResponse
+    /**
+     * Сохраняет изменения тренажёра.
+     */
+    public function update(UpdateTrainerRequest $request, UpdateTaskAction $updateTask, Task $task): RedirectResponse
     {
-        $task->update([
+        $updateTask->execute($task, [
             'title' => $request->string('title')->toString(),
             'description' => $request->string('description')->toString(),
             'content' => $request->string('content')->toString(),
@@ -63,9 +77,12 @@ class TrainerController extends Controller
         return to_route('admin.index', ['tab' => 'trainers']);
     }
 
-    public function destroy(Task $task): RedirectResponse
+    /**
+     * Удаляет тренажёр.
+     */
+    public function destroy(Task $task, DeleteTaskAction $deleteTask): RedirectResponse
     {
-        $task->delete();
+        $deleteTask->execute($task);
 
         Inertia::flash('toast', [
             'type' => 'success',

@@ -1,0 +1,273 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\TaskStatus;
+use App\Models\Commentary;
+use App\Models\Solution;
+use App\Models\Task;
+use App\Models\User;
+use App\Support\TitleSearch;
+use Illuminate\Support\Carbon;
+
+class TaskService
+{
+    /**
+     * Возвращает топ тренажёров по лайкам за указанный период.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function topTrainersSince(Carbon $since): array
+    {
+        return array_values(Task::query()
+            ->with('user:id,login')
+            ->where('status', TaskStatus::APPROVED)
+            ->withCount([
+                'likes as period_likes_count' => fn ($query) => $query->where(
+                    'created_at',
+                    '>=',
+                    $since
+                ),
+            ])
+            ->orderByDesc('period_likes_count')
+            ->latest()
+            ->limit(3)
+            ->get()
+            ->map(fn (Task $task) => [
+                'id' => $task->id,
+                'title' => $task->title,
+                'description' => $task->description,
+                'likes_count' => (int) $task->getAttribute('period_likes_count'),
+            ])
+            ->all());
+    }
+
+    /**
+     * Формирует список опубликованных тренажёров для каталога.
+     *
+     * @return array{items: list<array<string, mixed>>, sort: string, search: string}
+     */
+    public function listApprovedForIndex(string $sort, string $search, ?User $user): array
+    {
+        $sort = $this->normalizeSort($sort);
+        $search = $this->normalizeSearch($search);
+
+        $query = Task::query()
+            ->where('status', TaskStatus::APPROVED)
+            ->withCount('comments')
+            ->withLikeMeta($user);
+
+        TitleSearch::applySql($query, $search);
+
+        if ($sort === 'likes') {
+            $query->orderByDesc('likes_count')->latest();
+        } else {
+            $query->latest();
+        }
+
+        $items = TitleSearch::filterCollection($query->get(), $search)
+            ->map(fn (Task $task) => [
+                'id' => $task->id,
+                'title' => $task->title,
+                'description' => $task->description,
+                'created_at' => $task->created_at?->toIso8601String(),
+                'comments_count' => $task->comments_count,
+                ...$task->likeProps(),
+            ]);
+
+        return [
+            'items' => $items->values()->all(),
+            'sort' => $sort,
+            'search' => $search,
+        ];
+    }
+
+    /**
+     * Собирает данные для страницы опубликованного тренажёра.
+     *
+     * @return array<string, mixed>
+     */
+    public function showApprovedPayload(Task $task, ?User $user, string $tab, CommentaryService $comments): array
+    {
+        if ($task->status() !== TaskStatus::APPROVED) {
+            abort(404);
+        }
+
+        if (! in_array($tab, ['task', 'solutions', 'comments'], true)) {
+            $tab = 'task';
+        }
+
+        $task->loadCount('likes');
+
+        if ($user) {
+            $task->setAttribute(
+                'liked_by_user',
+                $task->likes()->where('user_id', $user->id)->exists()
+            );
+        }
+
+        $flatTaskComments = $comments->flatFor($task);
+
+        $solutions = Solution::query()
+            ->where('task_id', $task->id)
+            ->with('user:id,login')
+            ->withCount('comments')
+            ->withLikeMeta($user)
+            ->latest()
+            ->get();
+
+        $commentsBySolution = Commentary::query()
+            ->where('commentable_type', Solution::class)
+            ->whereIn('commentable_id', $solutions->pluck('id'))
+            ->with('user:id,login')
+            ->orderBy('created_at')
+            ->get()
+            ->groupBy('commentable_id');
+
+        $solutionsPayload = $solutions->map(function (Solution $solution) use ($commentsBySolution) {
+            $flat = $commentsBySolution->get($solution->id, collect());
+
+            return [
+                'id' => $solution->id,
+                'author' => $solution->user?->login,
+                'code' => $solution->code,
+                'created_at' => $solution->created_at?->toIso8601String(),
+                'comments' => Commentary::toTree($flat),
+                'comments_count' => $flat->count(),
+                ...$solution->likeProps(),
+            ];
+        });
+
+        return [
+            'tab' => $tab,
+            'trainer' => [
+                'id' => $task->id,
+                'title' => $task->title,
+                'description' => $task->description,
+                'content' => $task->content,
+                'created_at' => $task->created_at?->toIso8601String(),
+                ...$task->likeProps(),
+            ],
+            'solutions' => $solutionsPayload->values()->all(),
+            'solutions_count' => $solutionsPayload->count(),
+            'comments' => Commentary::toTree($flatTaskComments),
+            'comments_count' => $flatTaskComments->count(),
+        ];
+    }
+
+    /**
+     * Возвращает заявки пользователя на создание тренажёров.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function userApplications(User $user): array
+    {
+        return Task::query()
+            ->where('user_id', $user->id)
+            ->whereIn('status', [TaskStatus::CREATED, TaskStatus::APPROVED, TaskStatus::REJECTED])
+            ->latest()
+            ->get()
+            ->map(fn (Task $task) => [
+                'id' => $task->id,
+                'title' => $task->title,
+                'description' => $task->description,
+                'status' => $task->status()->value,
+                'created_at' => $task->created_at?->toIso8601String(),
+            ])
+            ->all();
+    }
+
+    /**
+     * Список опубликованных тренажёров для админ-панели.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function listApprovedForAdmin(): array
+    {
+        return Task::query()
+            ->where('status', TaskStatus::APPROVED)
+            ->latest()
+            ->get()
+            ->map(fn (Task $item) => [
+                'id' => $item->id,
+                'title' => $item->title,
+                'description' => $item->description,
+                'created_at' => $item->created_at?->toIso8601String(),
+            ])
+            ->all();
+    }
+
+    /**
+     * Список ожидающих заявок на тренажёры для админ-панели.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function listPendingApplicationsForAdmin(): array
+    {
+        return Task::query()
+            ->where('status', TaskStatus::CREATED)
+            ->whereHas('user.role', fn ($query) => $query->where('name', '!=', 'Admin'))
+            ->with('user:id,login')
+            ->latest()
+            ->get()
+            ->map(fn (Task $item) => [
+                'id' => $item->id,
+                'title' => $item->title,
+                'description' => $item->description,
+                'author' => $item->user?->login,
+                'created_at' => $item->created_at?->toIso8601String(),
+            ])
+            ->all();
+    }
+
+    /**
+     * Проверяет, что заявка находится в статусе ожидания рассмотрения.
+     */
+    public function ensurePendingApplication(Task $task): void
+    {
+        if ($task->status() !== TaskStatus::CREATED) {
+            abort(404);
+        }
+    }
+
+    /**
+     * Формирует данные тренажёра для страницы решения задачи.
+     *
+     * @return array<string, mixed>
+     */
+    public function solveTrainerPayload(Task $task): array
+    {
+        return [
+            'id' => $task->id,
+            'title' => $task->title,
+            'description' => $task->description,
+            'content' => $task->content,
+        ];
+    }
+
+    /**
+     * Приводит параметр сортировки к допустимому значению.
+     */
+    private function normalizeSort(string $sort): string
+    {
+        if (! in_array($sort, ['latest', 'likes'], true)) {
+            return 'latest';
+        }
+
+        return $sort;
+    }
+
+    /**
+     * Обрезает строку поиска до допустимой длины.
+     */
+    private function normalizeSearch(string $search): string
+    {
+        $search = trim($search);
+
+        if (strlen($search) > 100) {
+            $search = mb_substr($search, 0, 100);
+        }
+
+        return $search;
+    }
+}

@@ -6,6 +6,9 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * Создаёт таблицу новостей.
+     */
     public function up(): void
     {
         Schema::create('news', function (Blueprint $table) {
@@ -13,10 +16,14 @@ return new class extends Migration
             $table->foreignUuid('author_id')->constrained('users');
             $table->string('title', length: 255);
             $table->text('content');
+            $table->string('image_path')->nullable();
             $table->timestamps();
         });
     }
 
+    /**
+     * Удаляет таблицу новостей.
+     */
     public function down(): void
     {
         Schema::dropIfExists('news');

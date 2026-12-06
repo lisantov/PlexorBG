@@ -6,6 +6,9 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * Создаёт таблицу тренажёров (задач).
+     */
     public function up(): void
     {
         Schema::create('tasks', function (Blueprint $table) {
@@ -14,12 +17,16 @@ return new class extends Migration
             $table->string('title', length: 255);
             $table->string('description', length: 255);
             $table->text('content');
+            $table->text('reference_code')->default('');
             $table->text('answer');
             $table->enum('status', ['CREATED', 'APPROVED', 'REJECTED'])->default('CREATED');
             $table->timestamps();
         });
     }
 
+    /**
+     * Удаляет таблицу тренажёров.
+     */
     public function down(): void
     {
         Schema::dropIfExists('tasks');

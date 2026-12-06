@@ -18,6 +18,9 @@ class News extends Model
     use HasUuids;
     use Likeable;
 
+    /**
+     * Удаляет файл изображения при удалении новости.
+     */
     protected static function booted(): void
     {
         static::deleting(function (News $news) {
@@ -54,6 +57,9 @@ class News extends Model
         return $this->morphMany(Commentary::class, 'commentable');
     }
 
+    /**
+     * Возвращает публичный URL изображения новости.
+     */
     public function imageUrl(): ?string
     {
         if (! $this->image_path) {

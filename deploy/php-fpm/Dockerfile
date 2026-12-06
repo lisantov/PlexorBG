@@ -8,7 +8,8 @@ RUN apt-get update && apt-get install -y \
     unzip \
     nodejs \
     npm \
-    && docker-php-ext-install pdo_mysql mbstring pcntl gd
+    && docker-php-ext-install pdo_mysql mbstring pcntl gd \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
@@ -18,11 +19,19 @@ COPY . /var/www
 
 RUN composer install --no-interaction --optimize-autoloader --no-dev
 
-RUN chown -R www-data:www-data /var/www
+RUN mkdir -p \
+    storage/app/public \
+    storage/framework/cache/data \
+    storage/framework/sessions \
+    storage/framework/views \
+    storage/logs \
+    bootstrap/cache \
+    && chown -R www-data:www-data storage bootstrap/cache \
+    && chmod -R ug+rwx storage bootstrap/cache
 
-RUN chmod -R 777 bootstrap/cache
-
-RUN php artisan migrate:fresh
+COPY deploy/php-fpm/docker-entrypoint.sh /usr/local/bin/app-entrypoint.sh
+RUN chmod +x /usr/local/bin/app-entrypoint.sh
 
 EXPOSE 9000
+ENTRYPOINT ["app-entrypoint.sh"]
 CMD ["php-fpm"]

@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\News\CreateNews;
-use App\Actions\News\UpdateNews;
+use App\Actions\News\CreateNewsAction;
+use App\Actions\News\DeleteNewsAction;
+use App\Actions\News\UpdateNewsAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreNewsRequest;
 use App\Http\Requests\Admin\UpdateNewsRequest;
@@ -14,12 +15,18 @@ use Inertia\Response;
 
 class NewsController extends Controller
 {
+    /**
+     * Форма создания новости в админ-панели.
+     */
     public function create(): Response
     {
         return Inertia::render('admin/news/Create');
     }
 
-    public function store(StoreNewsRequest $request, CreateNews $createNews): RedirectResponse
+    /**
+     * Публикует новую новость.
+     */
+    public function store(StoreNewsRequest $request, CreateNewsAction $createNews): RedirectResponse
     {
         $createNews->execute(
             $request->user(),
@@ -36,6 +43,9 @@ class NewsController extends Controller
         return to_route('admin.index', ['tab' => 'news']);
     }
 
+    /**
+     * Форма редактирования новости.
+     */
     public function edit(News $news): Response
     {
         return Inertia::render('admin/news/Edit', [
@@ -48,7 +58,10 @@ class NewsController extends Controller
         ]);
     }
 
-    public function update(UpdateNewsRequest $request, UpdateNews $updateNews, News $news): RedirectResponse
+    /**
+     * Сохраняет изменения новости.
+     */
+    public function update(UpdateNewsRequest $request, UpdateNewsAction $updateNews, News $news): RedirectResponse
     {
         $updateNews->execute(
             $news,
@@ -66,9 +79,12 @@ class NewsController extends Controller
         return to_route('admin.index', ['tab' => 'news']);
     }
 
-    public function destroy(News $news): RedirectResponse
+    /**
+     * Удаляет новость.
+     */
+    public function destroy(News $news, DeleteNewsAction $deleteNews): RedirectResponse
     {
-        $news->delete();
+        $deleteNews->execute($news);
 
         Inertia::flash('toast', [
             'type' => 'success',

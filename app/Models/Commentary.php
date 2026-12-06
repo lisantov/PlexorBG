@@ -61,6 +61,8 @@ class Commentary extends Model
     }
 
     /**
+     * Преобразует плоский список комментариев в дерево для фронтенда.
+     *
      * @param  Collection<int, Commentary>  $comments
      * @return list<array<string, mixed>>
      */

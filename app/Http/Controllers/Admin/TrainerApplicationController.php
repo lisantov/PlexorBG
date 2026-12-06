@@ -2,20 +2,26 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\Trainers\TransitionTrainerApplication;
-use App\Enums\TaskStatus;
+use App\Actions\Task\ApproveTaskApplicationAction;
+use App\Actions\Task\RejectTaskApplicationAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ApproveTrainerApplicationRequest;
 use App\Models\Task;
+use App\Services\TaskService;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class TrainerApplicationController extends Controller
 {
+    public function __construct(private readonly TaskService $tasks) {}
+
+    /**
+     * Показывает детали заявки на тренажёр.
+     */
     public function show(Task $task): Response
     {
-        abort_unless($task->status() === TaskStatus::CREATED, 404);
+        $this->tasks->ensurePendingApplication($task);
 
         $task->load('user:id,login,email');
 
@@ -34,9 +40,15 @@ class TrainerApplicationController extends Controller
         ]);
     }
 
-    public function approve(ApproveTrainerApplicationRequest $request, TransitionTrainerApplication $transition, Task $task): RedirectResponse
-    {
-        $transition->approve($task, $request->validated());
+    /**
+     * Одобряет заявку и публикует тренажёр.
+     */
+    public function approve(
+        ApproveTrainerApplicationRequest $request,
+        ApproveTaskApplicationAction $approve,
+        Task $task,
+    ): RedirectResponse {
+        $approve->execute($task, $request->validated());
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -46,9 +58,12 @@ class TrainerApplicationController extends Controller
         return to_route('admin.index', ['tab' => 'applications']);
     }
 
-    public function reject(TransitionTrainerApplication $transition, Task $task): RedirectResponse
+    /**
+     * Отклоняет заявку на тренажёр.
+     */
+    public function reject(RejectTaskApplicationAction $reject, Task $task): RedirectResponse
     {
-        $transition->reject($task);
+        $reject->execute($task);
 
         Inertia::flash('toast', [
             'type' => 'success',

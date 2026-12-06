@@ -9,6 +9,8 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureUserIsNotAdmin
 {
     /**
+     * Запрещает доступ администраторам (для пользовательских сценариев).
+     *
      * @param  Closure(Request): Response  $next
      */
     public function handle(Request $request, Closure $next): Response

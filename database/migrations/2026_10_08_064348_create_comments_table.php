@@ -6,18 +6,27 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * Создаёт полиморфную таблицу комментариев.
+     */
     public function up(): void
     {
         Schema::create('commentaries', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignUuid('solution_id')->constrained();
+            $table->string('commentable_type');
+            $table->uuid('commentable_id');
             $table->foreignUuid('user_id')->constrained();
+            $table->foreignUuid('parent_id')->nullable()->constrained('commentaries')->cascadeOnDelete();
             $table->text('content');
             $table->timestamps();
-            $table->unique(['solution_id', 'user_id']);
+
+            $table->index(['commentable_type', 'commentable_id']);
         });
     }
 
+    /**
+     * Удаляет таблицу комментариев.
+     */
     public function down(): void
     {
         Schema::dropIfExists('commentaries');

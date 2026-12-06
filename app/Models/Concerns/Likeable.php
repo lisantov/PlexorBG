@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 trait Likeable
 {
     /**
+     * Лайки, относящиеся к сущности.
+     *
      * @return MorphMany<Like, $this>
      */
     public function likes(): MorphMany
@@ -18,6 +20,8 @@ trait Likeable
     }
 
     /**
+     * Подгружает количество лайков и признак лайка текущего пользователя.
+     *
      * @param  Builder<static>  $query
      * @return Builder<static>
      */
@@ -35,6 +39,8 @@ trait Likeable
     }
 
     /**
+     * Формирует props лайков для Inertia-страниц.
+     *
      * @return array{likes_count: int, liked: bool}
      */
     public function likeProps(): array

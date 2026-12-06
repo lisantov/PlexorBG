@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Enums\TaskStatus;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateTrainerRequest extends FormRequest
 {
@@ -22,6 +24,7 @@ class UpdateTrainerRequest extends FormRequest
             'content' => ['required', 'string'],
             'reference_code' => ['nullable', 'string'],
             'answer' => ['required', 'string'],
+            'status' => ['sometimes', Rule::enum(TaskStatus::class)],
         ];
     }
 }

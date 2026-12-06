@@ -37,11 +37,13 @@ class TrainerController extends Controller
     public function show(Request $request, Task $task): Response
     {
         $tab = $request->string('tab')->toString();
+        $solutionSort = $request->string('solution_sort')->toString();
 
         return Inertia::render('trainers/Show', $this->tasks->showApprovedPayload(
             $task,
             $request->user(),
             $tab,
+            $solutionSort,
             $this->comments
         ));
     }

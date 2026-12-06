@@ -18,7 +18,15 @@ import {
 } from '@/routes/trainers';
 import type { CommentNode } from '@/types/comment';
 import TrainerSolutionCard from '@/components/trainers/TrainerSolutionCard.vue';
+import { ChevronDown } from '@lucide/vue';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import type {
+    SolutionSort,
     TrainerShowTab,
     TrainerSolutionListItem,
 } from '@/types/trainer-solution';
@@ -26,6 +34,7 @@ import type { TrainerDetail } from '@/types/trainer';
 
 type Props = {
     tab: TrainerShowTab;
+    solution_sort: SolutionSort;
     trainer: TrainerDetail;
     solutions: TrainerSolutionListItem[];
     solutions_count: number;
@@ -50,7 +59,28 @@ const tabLinkClass = (active: boolean) => [
 ];
 
 const tabHref = (value: TrainerShowTab) =>
-    trainerShow(props.trainer.id, { query: { tab: value } });
+    trainerShow(props.trainer.id, {
+        query: {
+            tab: value,
+            solution_sort: props.solution_sort,
+        },
+    });
+
+const solutionSortOptions: { value: SolutionSort; label: string }[] = [
+    { value: 'latest', label: 'Сначала новые' },
+    { value: 'likes', label: 'По лайкам' },
+];
+
+const solutionSortLabel = computed(
+    () =>
+        solutionSortOptions.find((o) => o.value === props.solution_sort)
+            ?.label ?? 'Сортировка',
+);
+
+const solutionSortHref = (value: SolutionSort) =>
+    trainerShow(props.trainer.id, {
+        query: { tab: 'solutions', solution_sort: value },
+    });
 </script>
 
 <template>
@@ -128,9 +158,45 @@ const tabHref = (value: TrainerShowTab) =>
                 <p class="text-sm text-muted-foreground">
                     Все отправленные решения по этому тренажёру.
                 </p>
-                <Button v-if="user" as-child variant="secondary" size="sm">
-                    <Link :href="trainerSolve(trainer.id)">Решить снова</Link>
-                </Button>
+                <div class="flex flex-wrap items-center gap-2">
+                    <DropdownMenu>
+                        <DropdownMenuTrigger as-child>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                class="gap-2 border-2"
+                            >
+                                {{ solutionSortLabel }}
+                                <ChevronDown class="size-4 opacity-70" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" class="min-w-44">
+                            <DropdownMenuItem
+                                v-for="option in solutionSortOptions"
+                                :key="option.value"
+                                as-child
+                            >
+                                <Link
+                                    :href="solutionSortHref(option.value)"
+                                    preserve-scroll
+                                    class="w-full cursor-pointer"
+                                    :class="
+                                        solution_sort === option.value
+                                            ? 'font-medium text-primary'
+                                            : ''
+                                    "
+                                >
+                                    {{ option.label }}
+                                </Link>
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                    <Button v-if="user" as-child variant="secondary" size="sm">
+                        <Link :href="trainerSolve(trainer.id)"
+                            >Решить снова</Link
+                        >
+                    </Button>
+                </div>
             </div>
 
             <p
@@ -166,6 +232,7 @@ const tabHref = (value: TrainerShowTab) =>
                 :comments="comments"
                 :comment-form="commentForm"
                 :can-reply="!!user"
+                :can-like="!!user"
             />
             <p v-else class="text-sm text-muted-foreground">
                 Пока нет комментариев.

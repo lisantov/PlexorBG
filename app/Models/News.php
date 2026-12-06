@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\NewsStatus;
 use App\Models\Concerns\Likeable;
+use App\Models\Concerns\SearchableByTitle;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -12,11 +14,12 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Storage;
 
 #[Table(key: 'id', keyType: 'string', incrementing: false)]
-#[Fillable(['author_id', 'title', 'content', 'image_path'])]
+#[Fillable(['author_id', 'title', 'content', 'image_path', 'status'])]
 class News extends Model
 {
     use HasUuids;
     use Likeable;
+    use SearchableByTitle;
 
     /**
      * Удаляет файл изображения при удалении новости.
@@ -36,6 +39,7 @@ class News extends Model
     protected function casts(): array
     {
         return [
+            'status' => NewsStatus::class,
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
@@ -55,6 +59,20 @@ class News extends Model
     public function comments(): MorphMany
     {
         return $this->morphMany(Commentary::class, 'commentable');
+    }
+
+    /**
+     * Возвращает статус публикации как перечисление.
+     */
+    public function status(): NewsStatus
+    {
+        $status = $this->getAttribute('status');
+
+        if (! $status instanceof NewsStatus) {
+            throw new \UnexpectedValueException('News status must be a NewsStatus value.');
+        }
+
+        return $status;
     }
 
     /**

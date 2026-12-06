@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
+use App\Enums\NewsStatus;
 use App\Models\Commentary;
 use App\Models\News;
 use App\Models\User;
-use App\Support\TitleSearch;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -18,7 +18,7 @@ class NewsService
      */
     public function latestForHome(int $limit = 3): array
     {
-        return News::query()
+        return $this->publishedQuery()
             ->latest()
             ->limit($limit)
             ->get()
@@ -36,12 +36,12 @@ class NewsService
         $sort = $this->normalizeSort($sort);
         $search = $this->normalizeSearch($search);
 
-        $query = News::query()
+        $query = $this->publishedQuery()
             ->with('author:id,login')
             ->withCount('comments')
             ->withLikeMeta($user);
 
-        TitleSearch::applySql($query, $search);
+        $query->whereTitleContains($search);
 
         if ($sort === 'likes') {
             $query->orderByDesc('likes_count')->latest();
@@ -49,8 +49,7 @@ class NewsService
             $query->latest();
         }
 
-        $items = TitleSearch::filterCollection($query->get(), $search)
-            ->map(fn (News $news) => $this->indexCard($news));
+        $items = $query->get()->map(fn (News $news) => $this->indexCard($news));
 
         return [
             'items' => $items->values()->all(),
@@ -76,7 +75,7 @@ class NewsService
             );
         }
 
-        $flat = $comments->flatFor($news);
+        $flat = $comments->flatFor($news, $user);
 
         return [
             'news' => $this->detailCard($news),
@@ -90,19 +89,54 @@ class NewsService
      *
      * @return list<array<string, mixed>>
      */
-    public function listForAdmin(): array
+    public function listForAdmin(?NewsStatus $status = null): array
     {
-        return News::query()
+        $query = News::query()
             ->with('author:id,login')
-            ->latest()
+            ->latest();
+
+        if ($status !== null) {
+            $query->where('status', $status);
+        }
+
+        return $query
             ->get()
             ->map(fn (News $item) => [
                 'id' => $item->id,
                 'title' => $item->title,
                 'author' => $item->author?->login,
+                'status' => $item->status()->value,
                 'created_at' => $item->created_at?->toIso8601String(),
             ])
             ->all();
+    }
+
+    /**
+     * Разбирает параметр фильтра статуса новостей в админ-панели.
+     */
+    public function parseAdminStatusFilter(string $value): ?NewsStatus
+    {
+        if ($value === '' || $value === 'all') {
+            return null;
+        }
+
+        return NewsStatus::tryFrom($value);
+    }
+
+    /**
+     * Проверяет, доступна ли новость для публичного просмотра.
+     */
+    public function ensurePubliclyVisible(News $news, ?User $user): void
+    {
+        if ($news->status() === NewsStatus::PUBLISHED) {
+            return;
+        }
+
+        if ($user?->isAdmin()) {
+            return;
+        }
+
+        abort(404);
     }
 
     /**
@@ -153,6 +187,14 @@ class NewsService
         }
 
         return $search;
+    }
+
+    /**
+     * Базовый запрос только для опубликованных новостей.
+     */
+    private function publishedQuery()
+    {
+        return News::query()->where('status', NewsStatus::PUBLISHED);
     }
 
     /**

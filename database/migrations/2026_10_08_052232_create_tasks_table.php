@@ -17,9 +17,9 @@ return new class extends Migration
             $table->string('title', length: 255);
             $table->string('description', length: 255);
             $table->text('content');
-            $table->text('reference_code')->default('');
+            $table->text('reference_code')->nullable();
             $table->text('answer');
-            $table->enum('status', ['CREATED', 'APPROVED', 'REJECTED'])->default('CREATED');
+            $table->enum('status', ['CREATED', 'APPROVED', 'REJECTED', 'ARCHIVED'])->default('CREATED');
             $table->timestamps();
         });
     }

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\TaskStatus;
 use App\Models\Concerns\Likeable;
+use App\Models\Concerns\SearchableByTitle;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -18,6 +19,7 @@ class Task extends Model
 {
     use HasUuids;
     use Likeable;
+    use SearchableByTitle;
 
     /**
      * Заявки, привязанные к тренажёру.

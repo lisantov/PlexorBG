@@ -89,6 +89,22 @@ const props = defineProps<Props>();
                 <InputError :message="errors.answer" />
             </div>
 
+            <div class="grid gap-2">
+                <Label for="status">Статус</Label>
+                <select
+                    id="status"
+                    name="status"
+                    class="h-10 w-full border border-border bg-background px-3 text-sm"
+                    :default-value="trainer.status"
+                >
+                    <option value="APPROVED">Опубликован</option>
+                    <option value="CREATED">На рассмотрении</option>
+                    <option value="REJECTED">Отклонён</option>
+                    <option value="ARCHIVED">В архиве</option>
+                </select>
+                <InputError :message="errors.status" />
+            </div>
+
             <div class="flex gap-4">
                 <Button type="submit" :disabled="processing">Сохранить</Button>
                 <Link
@@ -102,8 +118,8 @@ const props = defineProps<Props>();
 
         <ConfirmDeleteDialog
             :form="TrainerController.destroy.form(props.trainer.id)"
-            title="Удалить тренажёр?"
-            :description="`«${trainer.title}» будет удалён безвозвратно.`"
+            title="Архивировать тренажёр?"
+            :description="`«${trainer.title}» исчезнет из каталога и перейдёт в архив.`"
         />
     </div>
 </template>

@@ -20,4 +20,5 @@ export type TrainerAdminFields = Pick<
 > & {
     reference_code: string;
     answer: string;
+    status: 'CREATED' | 'APPROVED' | 'REJECTED' | 'ARCHIVED';
 };

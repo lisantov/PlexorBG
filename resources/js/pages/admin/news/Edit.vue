@@ -74,6 +74,22 @@ const props = defineProps<Props>();
             </div>
 
             <div class="grid gap-2">
+                <Label for="status">Статус</Label>
+                <select
+                    id="status"
+                    name="status"
+                    class="h-10 w-full border border-border bg-background px-3 text-sm"
+                    :default-value="news.status"
+                >
+                    <option value="PUBLISHED">Опубликовано</option>
+                    <option value="DRAFT">Черновик</option>
+                    <option value="HIDDEN">Скрыто</option>
+                    <option value="ARCHIVED">В архиве</option>
+                </select>
+                <InputError :message="errors.status" />
+            </div>
+
+            <div class="grid gap-2">
                 <Label for="content">Текст</Label>
                 <textarea
                     id="content"
@@ -99,8 +115,8 @@ const props = defineProps<Props>();
 
         <ConfirmDeleteDialog
             :form="NewsController.destroy.form(props.news.id)"
-            title="Удалить новость?"
-            :description="`«${news.title}» будет удалена безвозвратно.`"
+            title="Архивировать новость?"
+            :description="`«${news.title}» скроется с сайта и перейдёт в архив.`"
         />
     </div>
 </template>

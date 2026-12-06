@@ -85,6 +85,7 @@ const isAdmin = computed(() => page.props.auth.isAdmin);
                 :comments="comments"
                 :comment-form="CommentaryController.store.form(news.id)"
                 :can-reply="!!user"
+                :can-like="!!user"
             />
             <p v-else class="text-sm text-muted-foreground">
                 Пока нет комментариев.

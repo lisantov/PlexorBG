@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Enums\NewsStatus;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateNewsRequest extends FormRequest
 {
@@ -21,6 +23,7 @@ class UpdateNewsRequest extends FormRequest
             'content' => ['required', 'string'],
             'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp,gif', 'max:5120'],
             'remove_image' => ['sometimes', 'boolean'],
+            'status' => ['sometimes', Rule::enum(NewsStatus::class)],
         ];
     }
 }

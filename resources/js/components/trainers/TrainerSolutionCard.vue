@@ -54,6 +54,7 @@ const formatDate = (value: string | null) =>
                 :comments="solution.comments"
                 :comment-form="commentForm"
                 :can-reply="canInteract"
+                :can-like="canInteract"
             />
             <p v-else class="text-sm text-muted-foreground">
                 Пока нет комментариев.

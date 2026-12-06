@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Commentary\LikeController as CommentaryLikeController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\News\CommentaryController as NewsCommentaryController;
 use App\Http\Controllers\News\LikeController as NewsLikeController;
 use App\Http\Controllers\NewsController;
@@ -20,6 +22,9 @@ Route::get('news/{news}', [NewsController::class, 'show'])->name('news.show');
 Route::middleware(['auth'])->post('news/{news}/comments', [NewsCommentaryController::class, 'store'])
     ->middleware('throttle:10,1')
     ->name('news.comments.store');
+Route::middleware(['auth'])->post('comments/{commentary}/like', [CommentaryLikeController::class, 'toggle'])
+    ->middleware('throttle:30,1')
+    ->name('comments.like.toggle');
 Route::middleware(['auth'])->post('news/{news}/like', [NewsLikeController::class, 'toggle'])
     ->middleware('throttle:30,1')
     ->name('news.like.toggle');
@@ -51,7 +56,7 @@ Route::middleware(['auth'])->group(function () {
 });
 
 Route::middleware(['auth'])->group(function () {
-    Route::inertia('profile', 'Profile')->name('profile.index');
+    Route::get('profile', [ProfileController::class, 'show'])->name('profile.index');
 
     Route::redirect('dashboard', '/')->name('dashboard');
 

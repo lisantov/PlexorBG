@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
@@ -40,6 +41,16 @@ class User extends Authenticatable
     public function requests(): MorphMany
     {
         return $this->morphMany(Request::class, 'object');
+    }
+
+    /**
+     * Решения пользователя, опубликованные на платформе.
+     *
+     * @return HasMany<Solution, $this>
+     */
+    public function solutions(): HasMany
+    {
+        return $this->hasMany(Solution::class, 'user_id');
     }
 
     /**

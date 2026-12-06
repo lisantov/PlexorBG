@@ -7,7 +7,6 @@ use App\Models\Commentary;
 use App\Models\Solution;
 use App\Models\Task;
 use App\Models\User;
-use App\Support\TitleSearch;
 use Illuminate\Support\Carbon;
 
 class TaskService
@@ -57,7 +56,7 @@ class TaskService
             ->withCount('comments')
             ->withLikeMeta($user);
 
-        TitleSearch::applySql($query, $search);
+        $query->whereTitleContains($search);
 
         if ($sort === 'likes') {
             $query->orderByDesc('likes_count')->latest();
@@ -65,8 +64,7 @@ class TaskService
             $query->latest();
         }
 
-        $items = TitleSearch::filterCollection($query->get(), $search)
-            ->map(fn (Task $task) => [
+        $items = $query->get()->map(fn (Task $task) => [
                 'id' => $task->id,
                 'title' => $task->title,
                 'description' => $task->description,
@@ -87,8 +85,13 @@ class TaskService
      *
      * @return array<string, mixed>
      */
-    public function showApprovedPayload(Task $task, ?User $user, string $tab, CommentaryService $comments): array
-    {
+    public function showApprovedPayload(
+        Task $task,
+        ?User $user,
+        string $tab,
+        string $solutionSort,
+        CommentaryService $comments,
+    ): array {
         if ($task->status() !== TaskStatus::APPROVED) {
             abort(404);
         }
@@ -96,6 +99,8 @@ class TaskService
         if (! in_array($tab, ['task', 'solutions', 'comments'], true)) {
             $tab = 'task';
         }
+
+        $solutionSort = $this->normalizeSort($solutionSort);
 
         $task->loadCount('likes');
 
@@ -106,20 +111,27 @@ class TaskService
             );
         }
 
-        $flatTaskComments = $comments->flatFor($task);
+        $flatTaskComments = $comments->flatFor($task, $user);
 
-        $solutions = Solution::query()
+        $solutionsQuery = Solution::query()
             ->where('task_id', $task->id)
             ->with('user:id,login')
             ->withCount('comments')
-            ->withLikeMeta($user)
-            ->latest()
-            ->get();
+            ->withLikeMeta($user);
+
+        if ($solutionSort === 'likes') {
+            $solutionsQuery->orderByDesc('likes_count')->latest();
+        } else {
+            $solutionsQuery->latest();
+        }
+
+        $solutions = $solutionsQuery->get();
 
         $commentsBySolution = Commentary::query()
             ->where('commentable_type', Solution::class)
             ->whereIn('commentable_id', $solutions->pluck('id'))
             ->with('user:id,login')
+            ->withLikeMeta($user)
             ->orderBy('created_at')
             ->get()
             ->groupBy('commentable_id');
@@ -140,6 +152,7 @@ class TaskService
 
         return [
             'tab' => $tab,
+            'solution_sort' => $solutionSort,
             'trainer' => [
                 'id' => $task->id,
                 'title' => $task->title,
@@ -164,7 +177,12 @@ class TaskService
     {
         return Task::query()
             ->where('user_id', $user->id)
-            ->whereIn('status', [TaskStatus::CREATED, TaskStatus::APPROVED, TaskStatus::REJECTED])
+            ->whereIn('status', [
+                TaskStatus::CREATED,
+                TaskStatus::APPROVED,
+                TaskStatus::REJECTED,
+                TaskStatus::ARCHIVED,
+            ])
             ->latest()
             ->get()
             ->map(fn (Task $task) => [
@@ -182,19 +200,36 @@ class TaskService
      *
      * @return list<array<string, mixed>>
      */
-    public function listApprovedForAdmin(): array
+    public function listForAdmin(?TaskStatus $status = null): array
     {
-        return Task::query()
-            ->where('status', TaskStatus::APPROVED)
-            ->latest()
+        $query = Task::query()->latest();
+
+        if ($status !== null) {
+            $query->where('status', $status);
+        }
+
+        return $query
             ->get()
             ->map(fn (Task $item) => [
                 'id' => $item->id,
                 'title' => $item->title,
                 'description' => $item->description,
+                'status' => $item->status()->value,
                 'created_at' => $item->created_at?->toIso8601String(),
             ])
             ->all();
+    }
+
+    /**
+     * Разбирает параметр фильтра статуса тренажёров в админ-панели.
+     */
+    public function parseAdminStatusFilter(string $value): ?TaskStatus
+    {
+        if ($value === '' || $value === 'all') {
+            return null;
+        }
+
+        return TaskStatus::tryFrom($value);
     }
 
     /**

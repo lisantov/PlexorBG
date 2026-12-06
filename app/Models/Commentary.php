@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Likeable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -16,6 +17,7 @@ use Illuminate\Support\Collection;
 class Commentary extends Model
 {
     use HasUuids;
+    use Likeable;
 
     /**
      * @return array<string, string>
@@ -77,6 +79,7 @@ class Commentary extends Model
                 'content' => $comment->content,
                 'author' => $comment->user?->login,
                 'created_at' => $comment->created_at?->toIso8601String(),
+                ...$comment->likeProps(),
                 'children' => self::toTree($comments, $comment->id),
             ])
             ->all());

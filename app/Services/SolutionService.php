@@ -15,6 +15,28 @@ use Illuminate\Support\Facades\DB;
 class SolutionService
 {
     /**
+     * Список опубликованных решений пользователя для профиля.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function listForProfile(User $user): array
+    {
+        return Solution::query()
+            ->where('user_id', $user->id)
+            ->with('task:id,title')
+            ->latest()
+            ->get()
+            ->map(fn (Solution $solution) => [
+                'id' => $solution->id,
+                'code' => $solution->code,
+                'created_at' => $solution->created_at?->toIso8601String(),
+                'trainer_id' => $solution->task_id,
+                'trainer_title' => $solution->task?->title,
+            ])
+            ->all();
+    }
+
+    /**
      * Находит активную сессию или создаёт новую для пользователя и тренажёра.
      */
     public function findOrCreateSession(User $user, Task $task): SolutionSession

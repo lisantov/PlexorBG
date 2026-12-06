@@ -19,19 +19,88 @@ import {
 import { show as adminApplicationShow } from '@/routes/admin/trainer-applications';
 import type {
     AdminNewsListItem,
+    AdminNewsStatusFilter,
     AdminTab,
     AdminTrainerApplicationListItem,
     AdminTrainerListItem,
+    AdminTrainerStatusFilter,
 } from '@/types/admin';
 
 type Props = {
     tab: AdminTab;
+    news_status: AdminNewsStatusFilter;
+    trainer_status: AdminTrainerStatusFilter;
     news: AdminNewsListItem[];
     trainers: AdminTrainerListItem[];
     trainerApplications: AdminTrainerApplicationListItem[];
 };
 
 defineProps<Props>();
+
+const newsStatusOptions: { value: AdminNewsStatusFilter; label: string }[] = [
+    { value: 'all', label: 'Все статусы' },
+    { value: 'PUBLISHED', label: 'Опубликовано' },
+    { value: 'DRAFT', label: 'Черновик' },
+    { value: 'HIDDEN', label: 'Скрыто' },
+    { value: 'ARCHIVED', label: 'В архиве' },
+];
+
+const trainerStatusOptions: {
+    value: AdminTrainerStatusFilter;
+    label: string;
+}[] = [
+    { value: 'all', label: 'Все статусы' },
+    { value: 'APPROVED', label: 'Опубликован' },
+    { value: 'CREATED', label: 'На рассмотрении' },
+    { value: 'REJECTED', label: 'Отклонён' },
+    { value: 'ARCHIVED', label: 'В архиве' },
+];
+
+const newsStatusLabel = (status: AdminNewsListItem['status']) => {
+    switch (status) {
+        case 'PUBLISHED':
+            return 'Опубликовано';
+        case 'DRAFT':
+            return 'Черновик';
+        case 'HIDDEN':
+            return 'Скрыто';
+        case 'ARCHIVED':
+            return 'В архиве';
+        default:
+            return status;
+    }
+};
+
+const trainerStatusLabel = (status: AdminTrainerListItem['status']) => {
+    switch (status) {
+        case 'APPROVED':
+            return 'Опубликован';
+        case 'CREATED':
+            return 'На рассмотрении';
+        case 'REJECTED':
+            return 'Отклонён';
+        case 'ARCHIVED':
+            return 'В архиве';
+        default:
+            return status;
+    }
+};
+
+const newsStatusHref = (value: AdminNewsStatusFilter) =>
+    adminIndex({
+        query: {
+            tab: 'news',
+            news_status: value === 'all' ? undefined : value,
+        },
+    });
+
+const trainerStatusHref = (value: AdminTrainerStatusFilter) =>
+    adminIndex({
+        query: {
+            tab: 'trainers',
+            trainer_status: value === 'all' ? undefined : value,
+        },
+    });
 
 const tabLinkClass = (active: boolean) => [
     'border-b-2 px-1 pb-2 text-sm transition-colors',
@@ -75,13 +144,30 @@ const formatDate = (value: string | null) =>
         </nav>
 
         <PagePanel v-if="tab === 'news'" class="space-y-4">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-3">
                 <p class="text-sm text-muted-foreground">
                     Всего: {{ news.length }}
                 </p>
-                <Button as-child>
-                    <Link :href="adminNewsCreate()">Добавить новость</Link>
-                </Button>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex flex-wrap gap-1 text-sm">
+                        <Link
+                            v-for="option in newsStatusOptions"
+                            :key="option.value"
+                            :href="newsStatusHref(option.value)"
+                            class="rounded-md border border-border px-3 py-1.5 transition-colors"
+                            :class="
+                                news_status === option.value
+                                    ? 'bg-primary text-primary-foreground'
+                                    : 'text-muted-foreground hover:text-foreground'
+                            "
+                        >
+                            {{ option.label }}
+                        </Link>
+                    </div>
+                    <Button as-child>
+                        <Link :href="adminNewsCreate()">Добавить новость</Link>
+                    </Button>
+                </div>
             </div>
 
             <p
@@ -103,7 +189,10 @@ const formatDate = (value: string | null) =>
                     <div class="min-w-0 space-y-1">
                         <p class="font-medium">{{ item.title }}</p>
                         <p class="text-xs text-muted-foreground">
-                            <span v-if="item.author">{{ item.author }}</span>
+                            <span>{{ newsStatusLabel(item.status) }}</span>
+                            <span v-if="item.author" class="ml-2">{{
+                                item.author
+                            }}</span>
                             <span class="ml-2">{{
                                 formatDate(item.created_at)
                             }}</span>
@@ -115,8 +204,8 @@ const formatDate = (value: string | null) =>
                         </Button>
                         <ConfirmDeleteDialog
                             :form="NewsController.destroy.form(item.id)"
-                            title="Удалить новость?"
-                            :description="`«${item.title}» будет удалена безвозвратно.`"
+                            title="Архивировать новость?"
+                            :description="`«${item.title}» скроется с сайта и перейдёт в архив. Статус можно изменить при редактировании.`"
                             size="sm"
                         />
                     </div>
@@ -125,13 +214,30 @@ const formatDate = (value: string | null) =>
         </PagePanel>
 
         <PagePanel v-else-if="tab === 'trainers'" class="space-y-4">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-3">
                 <p class="text-sm text-muted-foreground">
                     Всего: {{ trainers.length }}
                 </p>
-                <Button as-child>
-                    <Link :href="adminTrainerCreate()">Добавить тренажёр</Link>
-                </Button>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex flex-wrap gap-1 text-sm">
+                        <Link
+                            v-for="option in trainerStatusOptions"
+                            :key="option.value"
+                            :href="trainerStatusHref(option.value)"
+                            class="rounded-md border border-border px-3 py-1.5 transition-colors"
+                            :class="
+                                trainer_status === option.value
+                                    ? 'bg-primary text-primary-foreground'
+                                    : 'text-muted-foreground hover:text-foreground'
+                            "
+                        >
+                            {{ option.label }}
+                        </Link>
+                    </div>
+                    <Button as-child>
+                        <Link :href="adminTrainerCreate()">Добавить тренажёр</Link>
+                    </Button>
+                </div>
             </div>
 
             <p
@@ -156,7 +262,10 @@ const formatDate = (value: string | null) =>
                             {{ item.description }}
                         </p>
                         <p class="text-xs text-muted-foreground">
-                            {{ formatDate(item.created_at) }}
+                            <span>{{ trainerStatusLabel(item.status) }}</span>
+                            <span class="ml-2">{{
+                                formatDate(item.created_at)
+                            }}</span>
                         </p>
                     </div>
                     <div class="flex shrink-0 items-center gap-2">
@@ -167,8 +276,8 @@ const formatDate = (value: string | null) =>
                         </Button>
                         <ConfirmDeleteDialog
                             :form="TrainerController.destroy.form(item.id)"
-                            title="Удалить тренажёр?"
-                            :description="`«${item.title}» будет удалён безвозвратно.`"
+                            title="Архивировать тренажёр?"
+                            :description="`«${item.title}» исчезнет из каталога и перейдёт в архив. Статус можно изменить при редактировании.`"
                             size="sm"
                         />
                     </div>

@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('title', length: 255);
             $table->text('content');
             $table->string('image_path')->nullable();
+            $table->enum('status', ['PUBLISHED', 'DRAFT', 'HIDDEN', 'ARCHIVED'])->default('PUBLISHED');
             $table->timestamps();
         });
     }

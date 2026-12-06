@@ -26,11 +26,12 @@ class CommentaryService
      *
      * @return Collection<int, Commentary>
      */
-    public function flatFor(Model $commentable): Collection
+    public function flatFor(Model $commentable, ?User $user = null): Collection
     {
         return Commentary::query()
             ->whereMorphedTo('commentable', $commentable)
             ->with('user:id,login')
+            ->withLikeMeta($user)
             ->orderBy('created_at')
             ->get();
     }
@@ -40,8 +41,8 @@ class CommentaryService
      *
      * @return list<array<string, mixed>>
      */
-    public function treeFor(Model $commentable): array
+    public function treeFor(Model $commentable, ?User $user = null): array
     {
-        return Commentary::toTree($this->flatFor($commentable));
+        return Commentary::toTree($this->flatFor($commentable, $user));
     }
 }

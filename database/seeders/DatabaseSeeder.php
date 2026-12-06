@@ -12,29 +12,31 @@ class DatabaseSeeder extends Seeder
     use WithoutModelEvents;
 
     /**
-     * Seed the application's database.
+     * Создаёт роли, учётные записи и демонстрационное наполнение.
      */
     public function run(): void
     {
-        $userRole = Role::factory()->create([
-            'name' => 'User',
-        ]);
-        $adminRole = Role::factory()->create([
-            'name' => 'Admin',
-        ]);
+        $userRole = Role::query()->firstOrCreate(['name' => 'User']);
+        $adminRole = Role::query()->firstOrCreate(['name' => 'Admin']);
 
-        User::factory()->create([
-            'role_id' => $adminRole->id,
-            'login' => 'admin',
-            'email' => 'admin@example.com',
-            'password_hash' => 'admin',
-        ]);
+        User::query()->updateOrCreate(
+            ['login' => 'admin'],
+            [
+                'role_id' => $adminRole->id,
+                'email' => 'admin@example.com',
+                'password_hash' => 'admin',
+            ],
+        );
 
-        User::factory()->create([
-            'role_id' => $userRole->id,
-            'login' => 'user',
-            'email' => 'user@example.com',
-            'password_hash' => 'user',
-        ]);
+        User::query()->updateOrCreate(
+            ['login' => 'user'],
+            [
+                'role_id' => $userRole->id,
+                'email' => 'user@example.com',
+                'password_hash' => 'user',
+            ],
+        );
+
+        $this->call(DemoContentSeeder::class);
     }
 }

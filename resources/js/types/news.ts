@@ -27,4 +27,6 @@ export type NewsDetail = Pick<
 export type NewsAdminEdit = Pick<
     NewsListItem,
     'id' | 'title' | 'content' | 'image_url'
->;
+> & {
+    status: 'PUBLISHED' | 'DRAFT' | 'HIDDEN' | 'ARCHIVED';
+};

@@ -32,6 +32,8 @@ class NewsController extends Controller
      */
     public function show(Request $request, News $news): Response
     {
+        $this->news->ensurePubliclyVisible($news, $request->user());
+
         return Inertia::render('news/Show', $this->news->showPayload($news, $request->user(), $this->comments));
     }
 }

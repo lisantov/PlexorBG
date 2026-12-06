@@ -2,6 +2,7 @@
 
 namespace App\Actions\News;
 
+use App\Enums\NewsStatus;
 use App\Models\News;
 use App\Services\NewsService;
 use Illuminate\Http\UploadedFile;
@@ -13,12 +14,22 @@ class UpdateNewsAction
     /**
      * Обновляет новость и при необходимости заменяет изображение.
      */
-    public function execute(News $news, string $title, string $content, ?UploadedFile $image, bool $removeImage): void
-    {
+    public function execute(
+        News $news,
+        string $title,
+        string $content,
+        ?UploadedFile $image,
+        bool $removeImage,
+        ?NewsStatus $status = null,
+    ): void {
         $data = [
             'title' => $title,
             'content' => $content,
         ];
+
+        if ($status !== null) {
+            $data['status'] = $status;
+        }
 
         $oldImagePath = $news->image_path;
         $newImagePath = null;

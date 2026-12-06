@@ -41,6 +41,21 @@ import { index as adminIndex } from '@/routes/admin';
             </div>
 
             <div class="grid gap-2">
+                <Label for="status">Статус</Label>
+                <select
+                    id="status"
+                    name="status"
+                    class="h-10 w-full border border-border bg-background px-3 text-sm"
+                >
+                    <option value="PUBLISHED" selected>Опубликовано</option>
+                    <option value="DRAFT">Черновик</option>
+                    <option value="HIDDEN">Скрыто</option>
+                    <option value="ARCHIVED">В архиве</option>
+                </select>
+                <InputError :message="errors.status" />
+            </div>
+
+            <div class="grid gap-2">
                 <Label for="content">Текст</Label>
                 <textarea
                     id="content"

@@ -3,7 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\News\CreateNewsAction;
-use App\Actions\News\DeleteNewsAction;
+use App\Enums\NewsStatus;
+use App\Actions\News\ArchiveNewsAction;
 use App\Actions\News\UpdateNewsAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreNewsRequest;
@@ -28,11 +29,14 @@ class NewsController extends Controller
      */
     public function store(StoreNewsRequest $request, CreateNewsAction $createNews): RedirectResponse
     {
+        $status = NewsStatus::tryFrom($request->string('status')->toString()) ?? NewsStatus::PUBLISHED;
+
         $createNews->execute(
             $request->user(),
             $request->string('title')->toString(),
             $request->string('content')->toString(),
             $request->file('image'),
+            $status,
         );
 
         Inertia::flash('toast', [
@@ -54,6 +58,7 @@ class NewsController extends Controller
                 'title' => $news->title,
                 'content' => $news->content,
                 'image_url' => $news->imageUrl(),
+                'status' => $news->status()->value,
             ],
         ]);
     }
@@ -63,12 +68,17 @@ class NewsController extends Controller
      */
     public function update(UpdateNewsRequest $request, UpdateNewsAction $updateNews, News $news): RedirectResponse
     {
+        $status = $request->filled('status')
+            ? NewsStatus::tryFrom($request->string('status')->toString())
+            : null;
+
         $updateNews->execute(
             $news,
             $request->string('title')->toString(),
             $request->string('content')->toString(),
             $request->file('image'),
             $request->boolean('remove_image'),
+            $status,
         );
 
         Inertia::flash('toast', [
@@ -82,13 +92,13 @@ class NewsController extends Controller
     /**
      * Удаляет новость.
      */
-    public function destroy(News $news, DeleteNewsAction $deleteNews): RedirectResponse
+    public function destroy(News $news, ArchiveNewsAction $archiveNews): RedirectResponse
     {
-        $deleteNews->execute($news);
+        $archiveNews->execute($news);
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Новость удалена.',
+            'message' => 'Новость архивирована.',
         ]);
 
         return to_route('admin.index', ['tab' => 'news']);

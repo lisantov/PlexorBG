@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\Task\CreateTaskAction;
-use App\Actions\Task\DeleteTaskAction;
+use App\Actions\Task\ArchiveTaskAction;
 use App\Actions\Task\UpdateTaskAction;
 use App\Enums\TaskStatus;
 use App\Http\Controllers\Controller;
@@ -52,6 +52,7 @@ class TrainerController extends Controller
                 'content' => $task->content,
                 'reference_code' => $task->reference_code,
                 'answer' => $task->answer,
+                'status' => $task->status()->value,
             ],
         ]);
     }
@@ -61,13 +62,22 @@ class TrainerController extends Controller
      */
     public function update(UpdateTrainerRequest $request, UpdateTaskAction $updateTask, Task $task): RedirectResponse
     {
-        $updateTask->execute($task, [
+        $data = [
             'title' => $request->string('title')->toString(),
             'description' => $request->string('description')->toString(),
             'content' => $request->string('content')->toString(),
             'reference_code' => $request->string('reference_code')->toString(),
             'answer' => $request->string('answer')->toString(),
-        ]);
+        ];
+
+        if ($request->filled('status')) {
+            $status = TaskStatus::tryFrom($request->string('status')->toString());
+            if ($status !== null) {
+                $data['status'] = $status;
+            }
+        }
+
+        $updateTask->execute($task, $data);
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -80,13 +90,13 @@ class TrainerController extends Controller
     /**
      * Удаляет тренажёр.
      */
-    public function destroy(Task $task, DeleteTaskAction $deleteTask): RedirectResponse
+    public function destroy(Task $task, ArchiveTaskAction $archiveTask): RedirectResponse
     {
-        $deleteTask->execute($task);
+        $archiveTask->execute($task);
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Тренажёр удалён.',
+            'message' => 'Тренажёр архивирован.',
         ]);
 
         return to_route('admin.index', ['tab' => 'trainers']);

@@ -30,7 +30,23 @@ run_migrations() {
 }
 
 ensure_storage_link() {
-    su -s /bin/sh www-data -c 'php artisan storage:link --force --no-interaction'
+    public_link="/var/www/public/storage"
+    storage_target="/var/www/storage/app/public"
+
+    mkdir -p "$storage_target"
+
+    # На bind-mount с хоста public/storage часто оказывается каталогом, а не ссылкой.
+    # Laravel --force снимает только symlink, поэтому готовим путь вручную.
+    if [ -L "$public_link" ]; then
+        rm -f "$public_link"
+    elif [ -e "$public_link" ]; then
+        rm -rf "$public_link"
+    fi
+
+    su -s /bin/sh www-data -c 'php artisan storage:link --force --no-interaction' || {
+        echo "artisan storage:link failed, creating symlink manually"
+        ln -sfn "$storage_target" "$public_link"
+    }
 }
 
 fix_permissions

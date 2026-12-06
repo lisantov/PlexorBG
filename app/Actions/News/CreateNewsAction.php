@@ -2,6 +2,7 @@
 
 namespace App\Actions\News;
 
+use App\Enums\NewsStatus;
 use App\Models\News;
 use App\Models\User;
 use App\Services\NewsService;
@@ -14,8 +15,13 @@ class CreateNewsAction
     /**
      * Создаёт новость с опциональным изображением.
      */
-    public function execute(User $author, string $title, string $content, ?UploadedFile $image): News
-    {
+    public function execute(
+        User $author,
+        string $title,
+        string $content,
+        ?UploadedFile $image,
+        NewsStatus $status = NewsStatus::PUBLISHED,
+    ): News {
         $imagePath = $image ? $this->news->storeImage($image) : null;
 
         try {
@@ -24,6 +30,7 @@ class CreateNewsAction
                 'title' => $title,
                 'content' => $content,
                 'image_path' => $imagePath,
+                'status' => $status,
             ]);
 
             if (! $news->save()) {

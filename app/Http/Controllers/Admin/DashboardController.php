@@ -26,10 +26,18 @@ class DashboardController extends Controller
             $tab = 'news';
         }
 
+        $newsStatus = $request->string('news_status')->toString();
+        $newsStatusFilter = $this->news->parseAdminStatusFilter($newsStatus);
+
+        $trainerStatus = $request->string('trainer_status')->toString();
+        $trainerStatusFilter = $this->tasks->parseAdminStatusFilter($trainerStatus);
+
         return Inertia::render('admin/Index', [
             'tab' => $tab,
-            'news' => $this->news->listForAdmin(),
-            'trainers' => $this->tasks->listApprovedForAdmin(),
+            'news_status' => $newsStatus === '' ? 'all' : $newsStatus,
+            'trainer_status' => $trainerStatus === '' ? 'all' : $trainerStatus,
+            'news' => $this->news->listForAdmin($newsStatusFilter),
+            'trainers' => $this->tasks->listForAdmin($trainerStatusFilter),
             'trainerApplications' => $this->tasks->listPendingApplicationsForAdmin(),
         ]);
     }

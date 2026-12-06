@@ -205,6 +205,87 @@ class TrainerApplicationTest extends TestCase
         $this->assertSame(TaskStatus::APPROVED, $task->fresh()?->status());
     }
 
+    public function test_moderator_can_submit_trainer_application(): void
+    {
+        $role = Role::factory()->create(['name' => 'Moderator']);
+        $user = User::factory()->create(['role_id' => $role->id]);
+
+        $this->actingAs($user)
+            ->post(route('trainer-applications.store'), [
+                'title' => 'Moderator kata',
+                'description' => 'Desc',
+                'content' => 'Body',
+                'reference_code' => 'code',
+                'answer' => '42',
+            ])
+            ->assertRedirect(route('trainer-applications.index'));
+
+        $this->assertDatabaseHas('tasks', [
+            'user_id' => $user->id,
+            'title' => 'Moderator kata',
+            'status' => TaskStatus::CREATED->value,
+        ]);
+    }
+
+    public function test_moderator_does_not_see_own_application_in_moderation_list(): void
+    {
+        $moderatorRole = Role::factory()->create(['name' => 'Moderator']);
+        $userRole = Role::factory()->create(['name' => 'User']);
+        $moderator = User::factory()->create(['role_id' => $moderatorRole->id]);
+        $author = User::factory()->create(['role_id' => $userRole->id]);
+
+        $own = $this->pendingTask($moderator);
+        $other = $this->pendingTask($author);
+
+        $this->actingAs($moderator)
+            ->get(route('trainer-applications.moderation.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('applications', 1)
+                ->where('applications.0.id', $other->id));
+
+        $this->actingAs($moderator)
+            ->get(route('trainer-applications.moderation.show', $own))
+            ->assertNotFound();
+    }
+
+    public function test_moderator_can_approve_someone_elses_application(): void
+    {
+        $moderatorRole = Role::factory()->create(['name' => 'Moderator']);
+        $userRole = Role::factory()->create(['name' => 'User']);
+        $moderator = User::factory()->create(['role_id' => $moderatorRole->id]);
+        $author = User::factory()->create(['role_id' => $userRole->id]);
+        $task = $this->pendingTask($author);
+
+        $this->actingAs($moderator)
+            ->post(route('trainer-applications.moderation.approve', $task))
+            ->assertRedirect(route('trainer-applications.moderation.index'));
+
+        $this->assertSame(TaskStatus::APPROVED, $task->fresh()?->status());
+    }
+
+    public function test_regular_user_cannot_access_moderation_routes(): void
+    {
+        $user = User::factory()->create([
+            'role_id' => Role::factory()->create(['name' => 'User'])->id,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('trainer-applications.moderation.index'))
+            ->assertRedirect(route('home'));
+    }
+
+    public function test_moderator_cannot_access_admin_panel(): void
+    {
+        $moderator = User::factory()->create([
+            'role_id' => Role::factory()->create(['name' => 'Moderator'])->id,
+        ]);
+
+        $this->actingAs($moderator)
+            ->get(route('admin.index'))
+            ->assertRedirect(route('home'));
+    }
+
     private function pendingTask(User $author): Task
     {
         return Task::query()->create([

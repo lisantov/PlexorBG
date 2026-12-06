@@ -5,28 +5,11 @@ import PageContainer from '@/components/layout/PageContainer.vue';
 import PagePanel from '@/components/layout/PagePanel.vue';
 import PageTitle from '@/components/layout/PageTitle.vue';
 import { Button } from '@/components/ui/button';
-import { edit as settingsEdit } from '@/routes/profile';
-import { show as trainerShow } from '@/routes/trainers';
-
-type ProfileSolution = {
-    id: string;
-    code: string | null;
-    created_at: string | null;
-    trainer_id: string;
-    trainer_title: string | null;
-};
-
-type Props = {
-    solutions: ProfileSolution[];
-};
-
-defineProps<Props>();
+import { index as settingsIndex } from '@/routes/settings';
+import { index as mySolutionsIndex } from '@/routes/user/solutions';
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
-
-const formatDate = (value: string | null) =>
-    value ? new Date(value).toLocaleString() : '—';
 </script>
 
 <template>
@@ -35,10 +18,10 @@ const formatDate = (value: string | null) =>
     <PageContainer narrow>
         <PageTitle
             title="Профиль"
-            description="Данные вашего аккаунта и опубликованные решения."
+            description="Краткая информация об аккаунте."
         />
 
-        <PagePanel v-if="user" class="mb-8 space-y-6">
+        <PagePanel v-if="user" class="space-y-6">
             <dl class="grid gap-4 text-base sm:grid-cols-[8rem_1fr]">
                 <dt class="text-muted-foreground">Login</dt>
                 <dd class="font-medium">{{ user.login }}</dd>
@@ -46,56 +29,14 @@ const formatDate = (value: string | null) =>
                 <dd>{{ user.email }}</dd>
             </dl>
 
-            <Button as-child variant="secondary">
-                <Link :href="settingsEdit()">Настройки аккаунта</Link>
-            </Button>
-        </PagePanel>
-
-        <PagePanel class="space-y-4">
-            <h2 class="text-lg font-semibold">Мои решения</h2>
-            <p class="text-sm text-muted-foreground">
-                Все решения, которые вы отправили на платформу.
-            </p>
-
-            <p
-                v-if="solutions.length === 0"
-                class="border border-border px-4 py-8 text-center text-sm text-muted-foreground"
-            >
-                Вы ещё не публиковали решения. Откройте любой тренажёр и
-                отправьте код.
-            </p>
-
-            <ul
-                v-else
-                class="divide-y divide-border border border-border text-sm"
-            >
-                <li
-                    v-for="item in solutions"
-                    :key="item.id"
-                    class="space-y-2 px-4 py-4"
-                >
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <Link
-                            v-if="item.trainer_title"
-                            :href="
-                                trainerShow(item.trainer_id, {
-                                    query: { tab: 'solutions' },
-                                })
-                            "
-                            class="font-medium text-primary underline"
-                        >
-                            {{ item.trainer_title }}
-                        </Link>
-                        <span class="text-xs text-muted-foreground">{{
-                            formatDate(item.created_at)
-                        }}</span>
-                    </div>
-                    <pre
-                        class="max-h-40 overflow-auto rounded-md border border-border bg-muted/30 p-3 font-mono text-xs whitespace-pre-wrap"
-                        >{{ item.code ?? '' }}</pre
-                    >
-                </li>
-            </ul>
+            <div class="flex flex-wrap gap-3">
+                <Button as-child variant="secondary">
+                    <Link :href="mySolutionsIndex()">Мои решения</Link>
+                </Button>
+                <Button as-child variant="outline">
+                    <Link :href="settingsIndex()">Настройки аккаунта</Link>
+                </Button>
+            </div>
         </PagePanel>
     </PageContainer>
 </template>

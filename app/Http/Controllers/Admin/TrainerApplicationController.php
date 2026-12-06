@@ -7,8 +7,10 @@ use App\Actions\Task\RejectTaskApplicationAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ApproveTrainerApplicationRequest;
 use App\Models\Task;
+use App\Models\User;
 use App\Services\TaskService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,9 +21,11 @@ class TrainerApplicationController extends Controller
     /**
      * Показывает детали заявки на тренажёр.
      */
-    public function show(Task $task): Response
+    public function show(Request $request, Task $task): Response
     {
-        $this->tasks->ensurePendingApplication($task);
+        /** @var User $user */
+        $user = $request->user();
+        $this->tasks->ensureUserCanModerateApplication($task, $user);
 
         $task->load('user:id,login,email');
 
@@ -37,6 +41,7 @@ class TrainerApplicationController extends Controller
                 'author_email' => $task->user?->email,
                 'created_at' => $task->created_at?->toIso8601String(),
             ],
+            'applicationsListHref' => route('admin.index', ['tab' => 'applications']),
         ]);
     }
 
@@ -48,6 +53,10 @@ class TrainerApplicationController extends Controller
         ApproveTaskApplicationAction $approve,
         Task $task,
     ): RedirectResponse {
+        /** @var User $user */
+        $user = $request->user();
+        $this->tasks->ensureUserCanModerateApplication($task, $user);
+
         $approve->execute($task, $request->validated());
 
         Inertia::flash('toast', [
@@ -61,8 +70,12 @@ class TrainerApplicationController extends Controller
     /**
      * Отклоняет заявку на тренажёр.
      */
-    public function reject(RejectTaskApplicationAction $reject, Task $task): RedirectResponse
+    public function reject(Request $request, RejectTaskApplicationAction $reject, Task $task): RedirectResponse
     {
+        /** @var User $user */
+        $user = $request->user();
+        $this->tasks->ensureUserCanModerateApplication($task, $user);
+
         $reject->execute($task);
 
         Inertia::flash('toast', [

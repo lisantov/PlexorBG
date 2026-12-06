@@ -30,6 +30,9 @@ class CommentaryController extends Controller
             $request->filled('parent_id') ? $request->string('parent_id')->toString() : null,
         );
 
-        return to_route('trainers.show', $task);
+        return to_route('trainers.show', [
+            'task' => $task,
+            'tab' => 'comments',
+        ]);
     }
 }

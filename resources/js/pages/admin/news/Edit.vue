@@ -79,12 +79,25 @@ const props = defineProps<Props>();
                     id="status"
                     name="status"
                     class="h-10 w-full border border-border bg-background px-3 text-sm"
-                    :default-value="news.status"
                 >
-                    <option value="PUBLISHED">Опубликовано</option>
-                    <option value="DRAFT">Черновик</option>
-                    <option value="HIDDEN">Скрыто</option>
-                    <option value="ARCHIVED">В архиве</option>
+                    <option
+                        value="PUBLISHED"
+                        :selected="news.status === 'PUBLISHED'"
+                    >
+                        Опубликовано
+                    </option>
+                    <option value="DRAFT" :selected="news.status === 'DRAFT'">
+                        Черновик
+                    </option>
+                    <option value="HIDDEN" :selected="news.status === 'HIDDEN'">
+                        Скрыто
+                    </option>
+                    <option
+                        value="ARCHIVED"
+                        :selected="news.status === 'ARCHIVED'"
+                    >
+                        В архиве
+                    </option>
                 </select>
                 <InputError :message="errors.status" />
             </div>
@@ -97,8 +110,8 @@ const props = defineProps<Props>();
                     required
                     rows="8"
                     class="w-full border border-border bg-background p-2 text-sm"
-                    :default-value="news.content"
-                />
+                    >{{ news.content }}</textarea
+                >
                 <InputError :message="errors.content" />
             </div>
 

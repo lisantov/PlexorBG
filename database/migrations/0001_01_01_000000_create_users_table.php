@@ -24,6 +24,7 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->string('password_hash');
             $table->rememberToken();
+            $table->boolean('is_blocked')->default(false);
             $table->timestamps();
         });
     }

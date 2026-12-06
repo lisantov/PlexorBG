@@ -41,6 +41,8 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user()?->loadMissing('role'),
                 'isAdmin' => $request->user()?->isAdmin() ?? false,
+                'canModerateTrainerApplications' => $request->user()?->canModerateTrainerApplications() ?? false,
+                'isModerator' => $request->user()?->isModerator() ?? false,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import SolutionCommentaryController from '@/actions/App/Http/Controllers/Trainers/SolutionCommentaryController';
 import SolutionLikeController from '@/actions/App/Http/Controllers/Trainers/SolutionLikeController';
 import CommentThread from '@/components/comments/CommentThread.vue';
@@ -16,6 +17,7 @@ type Props = {
 const props = defineProps<Props>();
 
 const commentForm = SolutionCommentaryController.store.form(props.solution.id);
+const showCommentForm = ref(false);
 
 const formatDate = (value: string | null) =>
     value ? new Date(value).toLocaleString() : '—';
@@ -60,39 +62,63 @@ const formatDate = (value: string | null) =>
                 Пока нет комментариев.
             </p>
 
-            <Form
-                v-if="canInteract"
-                v-bind="commentForm"
-                reset-on-success
-                class="flex flex-col gap-2"
-                preserve-scroll
-                v-slot="{ errors, processing }"
-            >
-                <label
-                    class="text-sm font-medium"
-                    :for="`solution-comment-${solution.id}`"
-                >
-                    Комментарий к решению
-                </label>
-                <textarea
-                    :id="`solution-comment-${solution.id}`"
-                    name="content"
-                    required
-                    rows="3"
-                    maxlength="2000"
-                    class="w-full border border-border bg-background p-2 text-sm"
-                    placeholder="Текст комментария"
-                />
-                <InputError :message="errors.content" />
+            <template v-if="canInteract">
                 <Button
-                    type="submit"
-                    :disabled="processing"
+                    v-if="!showCommentForm"
+                    type="button"
+                    variant="outline"
                     size="sm"
-                    class="w-fit"
+                    @click="showCommentForm = true"
                 >
-                    Отправить
+                    Написать комментарий
                 </Button>
-            </Form>
+
+                <Form
+                    v-else
+                    v-bind="commentForm"
+                    reset-on-success
+                    class="flex flex-col gap-2"
+                    preserve-scroll
+                    v-slot="{ errors, processing }"
+                    @success="showCommentForm = false"
+                >
+                    <label
+                        class="text-sm font-medium"
+                        :for="`solution-comment-${solution.id}`"
+                    >
+                        Комментарий к решению
+                    </label>
+                    <textarea
+                        :id="`solution-comment-${solution.id}`"
+                        v-focus
+                        name="content"
+                        required
+                        rows="3"
+                        maxlength="2000"
+                        class="w-full border border-border bg-background p-2 text-sm"
+                        placeholder="Текст комментария"
+                    />
+                    <InputError :message="errors.content" />
+                    <div class="flex flex-wrap gap-2">
+                        <Button
+                            type="submit"
+                            :disabled="processing"
+                            size="sm"
+                            class="w-fit"
+                        >
+                            Отправить
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            @click="showCommentForm = false"
+                        >
+                            Отмена
+                        </Button>
+                    </div>
+                </Form>
+            </template>
         </div>
     </li>
 </template>

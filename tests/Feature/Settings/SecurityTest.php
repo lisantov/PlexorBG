@@ -11,15 +11,15 @@ class SecurityTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_security_page_is_displayed()
+    public function test_settings_page_includes_password_form()
     {
         $user = User::factory()->create();
 
         $this->actingAs($user)
             ->withSession(['auth.password_confirmed_at' => time()])
-            ->get(route('security.edit'))
+            ->get(route('settings.index'))
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('settings/Security'));
+            ->assertInertia(fn ($page) => $page->component('settings/Account'));
     }
 
     public function test_password_can_be_updated()
@@ -28,7 +28,7 @@ class SecurityTest extends TestCase
 
         $response = $this
             ->actingAs($user)
-            ->from(route('security.edit'))
+            ->from(route('settings.index'))
             ->put(route('user-password.update'), [
                 'current_password' => 'password',
                 'password' => 'abc123',
@@ -37,7 +37,7 @@ class SecurityTest extends TestCase
 
         $response
             ->assertSessionHasNoErrors()
-            ->assertRedirect(route('security.edit'));
+            ->assertRedirect(route('settings.index'));
 
         $this->assertTrue(Hash::check('abc123', $user->refresh()->password_hash));
     }
@@ -48,7 +48,7 @@ class SecurityTest extends TestCase
 
         $response = $this
             ->actingAs($user)
-            ->from(route('security.edit'))
+            ->from(route('settings.index'))
             ->put(route('user-password.update'), [
                 'current_password' => 'wrong-password',
                 'password' => 'abc123',
@@ -57,6 +57,6 @@ class SecurityTest extends TestCase
 
         $response
             ->assertSessionHasErrors('current_password')
-            ->assertRedirect(route('security.edit'));
+            ->assertRedirect(route('settings.index'));
     }
 }

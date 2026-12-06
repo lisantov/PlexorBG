@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\NewsController;
 use App\Http\Controllers\Admin\TrainerApplicationController;
 use App\Http\Controllers\Admin\TrainerController;
+use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
@@ -21,10 +22,15 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::put('trainers/{task}', [TrainerController::class, 'update'])->name('trainers.update');
     Route::delete('trainers/{task}', [TrainerController::class, 'destroy'])->name('trainers.destroy');
 
-    Route::get('applications/trainers/{task}', [TrainerApplicationController::class, 'show'])
-        ->name('trainer-applications.show');
-    Route::post('applications/trainers/{task}/approve', [TrainerApplicationController::class, 'approve'])
-        ->name('trainer-applications.approve');
-    Route::post('applications/trainers/{task}/reject', [TrainerApplicationController::class, 'reject'])
-        ->name('trainer-applications.reject');
+    Route::middleware('moderate.trainers')->group(function () {
+        Route::get('applications/trainers/{task}', [TrainerApplicationController::class, 'show'])
+            ->name('trainer-applications.show');
+        Route::post('applications/trainers/{task}/approve', [TrainerApplicationController::class, 'approve'])
+            ->name('trainer-applications.approve');
+        Route::post('applications/trainers/{task}/reject', [TrainerApplicationController::class, 'reject'])
+            ->name('trainer-applications.reject');
+    });
+
+    Route::get('users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
+    Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');
 });

@@ -89,14 +89,25 @@ class NewsService
      *
      * @return list<array<string, mixed>>
      */
-    public function listForAdmin(?NewsStatus $status = null): array
+    public function listForAdmin(?NewsStatus $status, string $search, string $sort): array
     {
+        $search = $this->normalizeSearch($search);
+        $sort = $this->normalizeSort($sort);
+
         $query = News::query()
             ->with('author:id,login')
-            ->latest();
+            ->withCount('likes');
 
         if ($status !== null) {
             $query->where('status', $status);
+        }
+
+        $query->whereTitleContains($search);
+
+        if ($sort === 'likes') {
+            $query->orderByDesc('likes_count')->latest();
+        } else {
+            $query->latest();
         }
 
         return $query

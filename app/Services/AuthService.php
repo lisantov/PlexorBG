@@ -34,6 +34,15 @@ class AuthService
             ]);
         }
 
+        $user = Auth::user();
+        if ($user?->is_blocked) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'identifier' => 'Учётная запись заблокирована.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey($request, $identifier));
     }
 

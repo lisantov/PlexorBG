@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
     {
         $userRole = Role::query()->firstOrCreate(['name' => 'User']);
         $adminRole = Role::query()->firstOrCreate(['name' => 'Admin']);
+        Role::query()->firstOrCreate(['name' => 'Moderator']);
 
         User::query()->updateOrCreate(
             ['login' => 'admin'],

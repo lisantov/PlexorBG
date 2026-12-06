@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { Form, Head, Link, router } from '@inertiajs/vue3';
-import TrainerApplicationController from '@/actions/App/Http/Controllers/Admin/TrainerApplicationController';
+import AdminTrainerApplicationController from '@/actions/App/Http/Controllers/Admin/TrainerApplicationController';
+import ModerationTrainerApplicationController from '@/actions/App/Http/Controllers/TrainerApplicationModerationController';
 import InputError from '@/components/InputError.vue';
 import PageContainer from '@/components/layout/PageContainer.vue';
 import PagePanel from '@/components/layout/PagePanel.vue';
 import PageTitle from '@/components/layout/PageTitle.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { index as adminIndex } from '@/routes/admin';
+import { computed } from 'vue';
 
 type Application = {
     id: string;
@@ -23,12 +24,22 @@ type Application = {
 
 type Props = {
     application: Application;
+    applicationsListHref: string;
+    useModerationRoutes?: boolean;
 };
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+    useModerationRoutes: false,
+});
+
+const applicationActions = computed(() =>
+    props.useModerationRoutes
+        ? ModerationTrainerApplicationController
+        : AdminTrainerApplicationController,
+);
 
 const rejectApplication = () => {
-    router.post(TrainerApplicationController.reject.url(props.application.id));
+    router.post(applicationActions.value.reject.url(props.application.id));
 };
 
 const formatDate = (value: string | null) =>
@@ -98,9 +109,7 @@ const formatDate = (value: string | null) =>
 
         <PagePanel class="space-y-6">
             <Form
-                v-bind="
-                    TrainerApplicationController.approve.form(application.id)
-                "
+                v-bind="applicationActions.approve.form(application.id)"
                 class="space-y-4"
                 v-slot="{ errors, processing }"
             >
@@ -156,11 +165,7 @@ const formatDate = (value: string | null) =>
                     </Button>
 
                     <Button as-child variant="outline">
-                        <Link
-                            :href="
-                                adminIndex({ query: { tab: 'applications' } })
-                            "
-                        >
+                        <Link :href="applicationsListHref">
                             Назад к заявкам
                         </Link>
                     </Button>

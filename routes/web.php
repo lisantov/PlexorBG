@@ -3,10 +3,12 @@
 use App\Http\Controllers\Commentary\LikeController as CommentaryLikeController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\UserSolutionsController;
 use App\Http\Controllers\News\CommentaryController as NewsCommentaryController;
 use App\Http\Controllers\News\LikeController as NewsLikeController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\TrainerApplicationController;
+use App\Http\Controllers\TrainerApplicationModerationController;
 use App\Http\Controllers\TrainerController;
 use App\Http\Controllers\Trainers\CommentaryController as TrainerCommentaryController;
 use App\Http\Controllers\Trainers\LikeController as TrainerLikeController;
@@ -57,6 +59,7 @@ Route::middleware(['auth'])->group(function () {
 
 Route::middleware(['auth'])->group(function () {
     Route::get('profile', [ProfileController::class, 'show'])->name('profile.index');
+    Route::get('my-solutions', [UserSolutionsController::class, 'index'])->name('user.solutions.index');
 
     Route::redirect('dashboard', '/')->name('dashboard');
 
@@ -67,6 +70,13 @@ Route::middleware(['auth'])->group(function () {
             ->name('trainer-applications.create');
         Route::post('trainer-applications', [TrainerApplicationController::class, 'store'])
             ->name('trainer-applications.store');
+    });
+
+    Route::middleware('moderate.trainers')->prefix('trainer-applications/moderation')->name('trainer-applications.moderation.')->group(function () {
+        Route::get('/', [TrainerApplicationModerationController::class, 'index'])->name('index');
+        Route::get('{task}', [TrainerApplicationModerationController::class, 'show'])->name('show');
+        Route::post('{task}/approve', [TrainerApplicationModerationController::class, 'approve'])->name('approve');
+        Route::post('{task}/reject', [TrainerApplicationModerationController::class, 'reject'])->name('reject');
     });
 });
 

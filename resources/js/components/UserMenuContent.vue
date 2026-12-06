@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Form, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import { ClipboardList, LogOut, Settings, User } from '@lucide/vue';
+import { ClipboardList, Code2, ListChecks, LogOut, Settings, User } from '@lucide/vue';
 import SessionController from '@/actions/App/Http/Controllers/Auth/SessionController';
 import {
     DropdownMenuGroup,
@@ -9,8 +9,11 @@ import {
     DropdownMenuLabel,
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
+import { index as settingsIndex } from '@/routes/settings';
+import { index as profilePage } from '@/routes/profile';
+import { index as mySolutionsIndex } from '@/routes/user/solutions';
 import { index as trainerApplicationsIndex } from '@/routes/trainer-applications';
-import { edit as settingsEdit, index as profilePage } from '@/routes/profile';
+import { index as moderationApplicationsIndex } from '@/routes/trainer-applications/moderation';
 import type { User as AuthUser } from '@/types';
 
 type Props = {
@@ -21,6 +24,7 @@ defineProps<Props>();
 
 const page = usePage();
 const isAdmin = computed(() => page.props.auth.isAdmin);
+const isModerator = computed(() => page.props.auth.isModerator);
 </script>
 
 <template>
@@ -35,14 +39,26 @@ const isAdmin = computed(() => page.props.auth.isAdmin);
                 Профиль
             </Link>
         </DropdownMenuItem>
+        <DropdownMenuItem :as-child="true">
+            <Link class="cursor-pointer" :href="mySolutionsIndex()">
+                <Code2 class="mr-2 h-4 w-4" />
+                Мои решения
+            </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem v-if="!isAdmin" :as-child="true">
             <Link class="cursor-pointer" :href="trainerApplicationsIndex()">
                 <ClipboardList class="mr-2 h-4 w-4" />
                 Мои заявки
             </Link>
         </DropdownMenuItem>
+        <DropdownMenuItem v-if="isModerator" :as-child="true">
+            <Link class="cursor-pointer" :href="moderationApplicationsIndex()">
+                <ListChecks class="mr-2 h-4 w-4" />
+                Модерация заявок
+            </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem :as-child="true">
-            <Link class="cursor-pointer" :href="settingsEdit()">
+            <Link class="cursor-pointer" :href="settingsIndex()">
                 <Settings class="mr-2 h-4 w-4" />
                 Настройки
             </Link>

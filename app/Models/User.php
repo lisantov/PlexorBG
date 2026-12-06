@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
 #[Table(key: 'id', keyType: 'string', incrementing: false)]
-#[Fillable(['role_id', 'login', 'email', 'password_hash'])]
+#[Fillable(['role_id', 'login', 'email', 'password_hash', 'is_blocked'])]
 #[Hidden(['password_hash', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -64,6 +64,24 @@ class User extends Authenticatable
     }
 
     /**
+     * Проверяет, имеет ли пользователь роль модератора.
+     */
+    public function isModerator(): bool
+    {
+        $this->loadMissing('role');
+
+        return $this->role?->name === 'Moderator';
+    }
+
+    /**
+     * Может ли пользователь рассматривать заявки на тренажёры.
+     */
+    public function canModerateTrainerApplications(): bool
+    {
+        return $this->isAdmin() || $this->isModerator();
+    }
+
+    /**
      * Возвращает имя колонки с хешем пароля для Laravel Auth.
      */
     public function getAuthPasswordName(): string
@@ -78,6 +96,7 @@ class User extends Authenticatable
     {
         return [
             'password_hash' => 'hashed',
+            'is_blocked' => 'boolean',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

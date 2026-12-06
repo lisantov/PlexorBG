@@ -239,9 +239,51 @@ class TaskService
      */
     public function listPendingApplicationsForAdmin(): array
     {
-        return Task::query()
-            ->where('status', TaskStatus::CREATED)
-            ->whereHas('user.role', fn ($query) => $query->where('name', '!=', 'Admin'))
+        return $this->mapPendingApplicationList(
+            Task::query()
+                ->where('status', TaskStatus::CREATED)
+                ->whereHas('user.role', fn ($query) => $query->where('name', '!=', 'Admin'))
+        );
+    }
+
+    /**
+     * Список ожидающих заявок для модератора (без собственных заявок).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function listPendingApplicationsForModerator(User $moderator): array
+    {
+        return $this->mapPendingApplicationList(
+            Task::query()
+                ->where('status', TaskStatus::CREATED)
+                ->where('user_id', '!=', $moderator->id)
+                ->whereHas('user.role', fn ($query) => $query->where('name', '!=', 'Admin'))
+        );
+    }
+
+    /**
+     * Проверяет, что пользователь может рассматривать конкретную заявку.
+     */
+    public function ensureUserCanModerateApplication(Task $task, User $user): void
+    {
+        $this->ensurePendingApplication($task);
+
+        if (! $user->canModerateTrainerApplications()) {
+            abort(403);
+        }
+
+        if ($user->isModerator() && ! $user->isAdmin() && $task->user_id === $user->id) {
+            abort(404);
+        }
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Builder<Task>  $query
+     * @return list<array<string, mixed>>
+     */
+    private function mapPendingApplicationList($query): array
+    {
+        return $query
             ->with('user:id,login')
             ->latest()
             ->get()

@@ -16,7 +16,7 @@ class ProfileSolutionsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_profile_lists_user_solutions_with_trainer_links(): void
+    public function test_my_solutions_page_lists_user_solutions_with_trainer_links(): void
     {
         $role = Role::factory()->create(['name' => 'User']);
         $user = User::factory()->create(['role_id' => $role->id]);
@@ -45,10 +45,10 @@ class ProfileSolutionsTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get(route('profile.index'))
+            ->get(route('user.solutions.index'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->component('Profile')
+                ->component('profile/Solutions')
                 ->has('solutions', 1)
                 ->where('solutions.0.trainer_title', 'Sample trainer')
                 ->where('solutions.0.code', 'print(1)'));

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Form, Head, Link, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import CommentaryController from '@/actions/App/Http/Controllers/News/CommentaryController';
 import NewsLikeController from '@/actions/App/Http/Controllers/News/LikeController';
 import CommentThread from '@/components/comments/CommentThread.vue';
@@ -26,6 +26,8 @@ defineProps<Props>();
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 const isAdmin = computed(() => page.props.auth.isAdmin);
+
+const showCommentForm = ref(false);
 </script>
 
 <template>
@@ -92,17 +94,29 @@ const isAdmin = computed(() => page.props.auth.isAdmin);
             </p>
 
             <div v-if="user" class="border-t border-border pt-6">
+                <Button
+                    v-if="!showCommentForm"
+                    type="button"
+                    variant="outline"
+                    @click="showCommentForm = true"
+                >
+                    Написать комментарий
+                </Button>
+
                 <Form
+                    v-else
                     v-bind="CommentaryController.store.form(news.id)"
                     reset-on-success
                     class="flex flex-col gap-3"
                     v-slot="{ errors, processing }"
+                    @success="showCommentForm = false"
                 >
                     <label class="text-sm font-medium" for="content">
                         Комментарий к новости
                     </label>
                     <textarea
                         id="content"
+                        v-focus
                         name="content"
                         required
                         rows="4"
@@ -111,9 +125,22 @@ const isAdmin = computed(() => page.props.auth.isAdmin);
                         placeholder="Текст комментария"
                     />
                     <InputError :message="errors.content" />
-                    <Button type="submit" :disabled="processing" class="w-fit">
-                        Отправить
-                    </Button>
+                    <div class="flex flex-wrap gap-2">
+                        <Button
+                            type="submit"
+                            :disabled="processing"
+                            class="w-fit"
+                        >
+                            Отправить
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            @click="showCommentForm = false"
+                        >
+                            Отмена
+                        </Button>
+                    </div>
                 </Form>
             </div>
             <p

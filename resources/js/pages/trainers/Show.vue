@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Form, Head, Link, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import TrainerCommentaryController from '@/actions/App/Http/Controllers/Trainers/CommentaryController';
 import TrainerLikeController from '@/actions/App/Http/Controllers/Trainers/LikeController';
 import CommentThread from '@/components/comments/CommentThread.vue';
@@ -81,6 +81,8 @@ const solutionSortHref = (value: SolutionSort) =>
     trainerShow(props.trainer.id, {
         query: { tab: 'solutions', solution_sort: value },
     });
+
+const showTrainerCommentForm = ref(false);
 </script>
 
 <template>
@@ -239,17 +241,29 @@ const solutionSortHref = (value: SolutionSort) =>
             </p>
 
             <div v-if="user" class="border-t border-border pt-6">
+                <Button
+                    v-if="!showTrainerCommentForm"
+                    type="button"
+                    variant="outline"
+                    @click="showTrainerCommentForm = true"
+                >
+                    Написать комментарий
+                </Button>
+
                 <Form
+                    v-else
                     v-bind="commentForm"
                     reset-on-success
                     class="flex flex-col gap-3"
                     v-slot="{ errors, processing }"
+                    @success="showTrainerCommentForm = false"
                 >
                     <label class="text-sm font-medium" for="trainer-comment">
                         Комментарий к тренажёру
                     </label>
                     <textarea
                         id="trainer-comment"
+                        v-focus
                         name="content"
                         required
                         rows="4"
@@ -258,9 +272,22 @@ const solutionSortHref = (value: SolutionSort) =>
                         placeholder="Текст комментария"
                     />
                     <InputError :message="errors.content" />
-                    <Button type="submit" :disabled="processing" class="w-fit">
-                        Отправить
-                    </Button>
+                    <div class="flex flex-wrap gap-2">
+                        <Button
+                            type="submit"
+                            :disabled="processing"
+                            class="w-fit"
+                        >
+                            Отправить
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            @click="showTrainerCommentForm = false"
+                        >
+                            Отмена
+                        </Button>
+                    </div>
                 </Form>
             </div>
             <p

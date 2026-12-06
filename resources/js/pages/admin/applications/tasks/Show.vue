@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { Form, Head, Link, router } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import AdminTaskApplicationController from '@/actions/App/Http/Controllers/Admin/TaskApplicationController';
 import ModerationTaskApplicationController from '@/actions/App/Http/Controllers/TaskApplicationModerationController';
-import InputError from '@/components/InputError.vue';
-import PageContainer from '@/components/layout/PageContainer.vue';
-import PagePanel from '@/components/layout/PagePanel.vue';
-import PageTitle from '@/components/layout/PageTitle.vue';
+import TaskFields from '@/components/forms/TaskFields.vue';
+import PageLayout from '@/components/layout/PageLayout.vue';
+import { pagePanelClass } from '@/lib/layout';
+import { formatDateTime } from '@/lib/format';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { computed } from 'vue';
 
 type Application = {
     id: string;
@@ -42,20 +41,13 @@ const rejectApplication = () => {
     router.post(applicationActions.value.reject.url(props.application.id));
 };
 
-const formatDate = (value: string | null) =>
-    value ? new Date(value).toLocaleString() : '—';
 </script>
 
 <template>
     <Head :title="`Заявка: ${application.title}`" />
 
-    <PageContainer narrow>
-        <PageTitle
-            :title="application.title"
-            description="Просмотр заявки на тренажёр."
-        />
-
-        <PagePanel class="mb-6 space-y-4 text-sm">
+    <PageLayout narrow :title="application.title" description="Просмотр заявки на тренажёр.">
+        <div :class="[pagePanelClass, 'mb-6 space-y-4 text-sm']">
             <dl class="grid gap-3 sm:grid-cols-[8rem_1fr]">
                 <dt class="text-muted-foreground">Автор</dt>
                 <dd>
@@ -68,7 +60,7 @@ const formatDate = (value: string | null) =>
                     </span>
                 </dd>
                 <dt class="text-muted-foreground">Дата</dt>
-                <dd>{{ formatDate(application.created_at) }}</dd>
+                <dd>{{ formatDateTime(application.created_at) }}</dd>
                 <dt class="text-muted-foreground">Описание</dt>
                 <dd>{{ application.description }}</dd>
             </dl>
@@ -105,50 +97,22 @@ const formatDate = (value: string | null) =>
                     class="rounded-md border border-border bg-muted/30 p-4 font-mono text-sm whitespace-pre-wrap"
                     >{{ application.answer }}</pre>
             </div>
-        </PagePanel>
+        </div>
 
-        <PagePanel class="space-y-6">
+        <div :class="[pagePanelClass, 'space-y-6']">
             <Form
                 v-bind="applicationActions.approve.form(application.id)"
                 class="space-y-4"
                 v-slot="{ errors, processing }"
             >
-                <p class="text-xs text-muted-foreground">
-                    При необходимости поправьте эталоны перед публикацией —
-                    можно оставить как в заявке.
-                </p>
-
-                <div class="grid gap-2">
-                    <Label for="reference_code"
-                        >Эталонное решение (код)
-                        <span class="font-normal text-muted-foreground"
-                            >(необязательно)</span
-                        ></Label
-                    >
-                    <textarea
-                        id="reference_code"
-                        name="reference_code"
-                        rows="10"
-                        class="w-full rounded-md border border-border bg-background p-2 font-mono text-sm"
-                        >{{ application.reference_code }}</textarea>
-                    <InputError :message="errors.reference_code" />
-                </div>
-
-                <div class="grid gap-2">
-                    <Label for="answer"
-                        >Эталонный ответ
-                        <span class="font-normal text-muted-foreground"
-                            >(необязательно)</span
-                        ></Label
-                    >
-                    <textarea
-                        id="answer"
-                        name="answer"
-                        rows="4"
-                        class="w-full rounded-md border border-border bg-background p-2 font-mono text-sm"
-                        >{{ application.answer }}</textarea>
-                    <InputError :message="errors.answer" />
-                </div>
+                <TaskFields
+                    variant="approval"
+                    :errors="errors"
+                    :values="{
+                        reference_code: application.reference_code,
+                        answer: application.answer,
+                    }"
+                />
 
                 <div class="flex flex-wrap gap-3 border-t border-border pt-6">
                     <Button type="submit" :disabled="processing">
@@ -171,6 +135,6 @@ const formatDate = (value: string | null) =>
                     </Button>
                 </div>
             </Form>
-        </PagePanel>
-    </PageContainer>
+        </div>
+    </PageLayout>
 </template>

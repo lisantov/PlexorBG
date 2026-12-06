@@ -44,7 +44,7 @@ class NewsController extends Controller
             'message' => 'Новость опубликована.',
         ]);
 
-        return to_route('admin.index', ['tab' => 'news']);
+        return to_route('admin.news.index');
     }
 
     /**
@@ -86,7 +86,7 @@ class NewsController extends Controller
             'message' => 'Новость обновлена.',
         ]);
 
-        return to_route('admin.index', ['tab' => 'news']);
+        return to_route('admin.news.index');
     }
 
     /**
@@ -101,6 +101,6 @@ class NewsController extends Controller
             'message' => 'Новость архивирована.',
         ]);
 
-        return to_route('admin.index', ['tab' => 'news']);
+        return to_route('admin.news.index');
     }
 }

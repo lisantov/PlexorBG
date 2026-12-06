@@ -52,7 +52,7 @@ class NewsStatusTest extends TestCase
         ]);
 
         $this->actingAs($admin)
-            ->get(route('admin.index', ['tab' => 'news', 'news_status' => 'DRAFT']))
+            ->get(route('admin.news.index', [ 'news_status' => 'DRAFT']))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('news_status', 'DRAFT')

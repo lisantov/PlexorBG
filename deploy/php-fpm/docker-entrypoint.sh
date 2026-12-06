@@ -2,8 +2,13 @@
 set -e
 
 fix_permissions() {
-    chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache
-    chmod -R ug+rwx /var/www/storage /var/www/bootstrap/cache
+    chown -R www-data:www-data /var/www/storage
+    chmod -R ug+rwx /var/www/storage
+
+    mkdir -p /var/www/bootstrap/cache
+    mount_uid="$(stat -c '%u' /var/www)"
+    chown -R "${mount_uid}:www-data" /var/www/bootstrap/cache
+    chmod -R ug+rwx /var/www/bootstrap/cache
 }
 
 wait_for_database() {

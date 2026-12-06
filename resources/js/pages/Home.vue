@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 import { Swords, Trophy, Users, MessageSquare, Sparkles } from '@lucide/vue';
-import NewsHighlightCard from '@/components/home/NewsHighlightCard.vue';
-import TopTasksBoard from '@/components/home/TopTasksBoard.vue';
 import { Button } from '@/components/ui/button';
+import { formatNewsCardDate } from '@/lib/format';
 import { register } from '@/routes';
-import { index as newsIndex } from '@/routes/news';
-import { index as tasksIndex } from '@/routes/tasks';
+import { index as newsIndex, show as showNews } from '@/routes/news';
+import { index as tasksIndex, show as showTask } from '@/routes/tasks';
 import type {
     HomeNewsCard,
     HomeStats,
@@ -20,7 +20,15 @@ type Props = {
     stats: HomeStats;
 };
 
-defineProps<Props>();
+const props = defineProps<Props>();
+
+const period = ref<TopTaskPeriod>('week');
+const periodLabels: Record<TopTaskPeriod, string> = {
+    day: 'День',
+    week: 'Неделя',
+    month: 'Месяц',
+};
+const topItems = computed(() => props.top_tasks[period.value]);
 
 const features = [
     {
@@ -125,12 +133,9 @@ const containerClass = 'mx-auto w-full max-w-[90rem] px-6 lg:px-10';
         </div>
     </section>
 
-    <section class="px-6 py-16 lg:px-10 lg:py-20">
+    <section class="border-b border-border/60 px-6 py-16 lg:px-10 lg:py-20">
         <div
-            :class="[
-                containerClass,
-                'rounded-3xl border-2 border-border/80 bg-card/40 p-8 shadow-xl shadow-black/20 lg:p-12',
-            ]"
+            class="mx-auto w-full max-w-[90rem] rounded-3xl border-2 border-border/80 bg-card/40 p-8 shadow-xl shadow-black/20 lg:px-10 lg:py-12"
         >
             <div
                 class="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
@@ -140,24 +145,49 @@ const containerClass = 'mx-auto w-full max-w-[90rem] px-6 lg:px-10';
                         Актуальные новости
                     </h2>
                     <p class="text-base leading-relaxed text-muted-foreground">
-                        Три последние публикации с платформы — главное событие
-                        крупно, остальное рядом.
+                        Три последние публикации с платформы.
                     </p>
                 </div>
                 <Button as-child variant="secondary" size="lg" class="shrink-0">
                     <Link :href="newsIndex()">Все новости</Link>
                 </Button>
             </div>
-
             <div
                 v-if="latest_news.length"
                 class="grid gap-5 md:grid-cols-2 xl:grid-cols-3"
             >
-                <NewsHighlightCard
+                <Link
                     v-for="item in latest_news"
                     :key="item.id"
-                    :item="item"
-                />
+                    :href="showNews(item.id)"
+                    class="group relative block h-full min-h-72 w-full overflow-hidden rounded-2xl border-2 border-border/80 bg-card shadow-lg shadow-black/25 transition hover:border-primary/50 lg:min-h-80"
+                >
+                    <img
+                        v-if="item.image_url"
+                        :src="item.image_url"
+                        :alt="item.title"
+                        class="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105"
+                    />
+                    <div
+                        v-else
+                        class="absolute inset-0 bg-gradient-to-br from-secondary via-muted/80 to-card"
+                    />
+                    <div
+                        class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/15"
+                    />
+                    <div
+                        class="absolute inset-0 flex flex-col justify-end p-6 md:p-7"
+                    >
+                        <p class="text-sm font-medium text-white/75">
+                            {{ formatNewsCardDate(item.created_at) }}
+                        </p>
+                        <h3
+                            class="mt-2 line-clamp-3 text-xl font-semibold text-white md:text-2xl"
+                        >
+                            {{ item.title }}
+                        </h3>
+                    </div>
+                </Link>
             </div>
             <p v-else class="text-base text-muted-foreground">
                 Новостей пока нет — скоро появятся анонсы с арены.
@@ -169,21 +199,70 @@ const containerClass = 'mx-auto w-full max-w-[90rem] px-6 lg:px-10';
         class="border-y border-border/60 bg-card/25 px-6 py-16 lg:px-10 lg:py-20"
     >
         <div
-            :class="[
-                containerClass,
-                'grid gap-12 lg:grid-cols-2 lg:items-start lg:gap-16',
-            ]"
+            class="mx-auto grid w-full max-w-[90rem] gap-12 lg:grid-cols-2 lg:items-start lg:gap-16"
         >
             <div class="space-y-3 lg:max-w-lg">
                 <h2 class="text-3xl font-bold tracking-tight">
                     Топ тренажёров
                 </h2>
                 <p class="text-base leading-relaxed text-muted-foreground">
-                    По лайкам за выбранный период — только опубликованные
-                    тренажёры.
+                    По лайкам за выбранный период.
                 </p>
             </div>
-            <TopTasksBoard :tops="top_tasks" />
+            <div class="space-y-5">
+                <nav
+                    class="inline-flex gap-1.5 rounded-xl border-2 border-border/80 bg-card/60 p-1.5 shadow-md"
+                >
+                    <Button
+                        v-for="(label, key) in periodLabels"
+                        :key="key"
+                        type="button"
+                        size="default"
+                        :variant="period === key ? 'default' : 'ghost'"
+                        class="min-w-20 text-sm"
+                        @click="period = key as TopTaskPeriod"
+                    >
+                        {{ label }}
+                    </Button>
+                </nav>
+                <ul
+                    v-if="topItems.length"
+                    class="divide-y divide-border/60 overflow-hidden rounded-2xl border-2 border-border/80 bg-card/50 shadow-lg"
+                >
+                    <li
+                        v-for="(item, index) in topItems"
+                        :key="item.id"
+                        class="flex items-start gap-4 px-6 py-5 text-base"
+                    >
+                        <span
+                            class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/15 font-mono text-sm font-bold text-primary"
+                        >
+                            {{ index + 1 }}
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <Link
+                                :href="showTask(item.id)"
+                                class="font-medium transition-colors hover:text-primary"
+                            >
+                                {{ item.title }}
+                            </Link>
+                            <p
+                                class="mt-1 line-clamp-2 text-sm text-muted-foreground"
+                            >
+                                {{ item.description }}
+                            </p>
+                        </div>
+                        <span
+                            class="shrink-0 text-sm text-muted-foreground tabular-nums"
+                        >
+                            ♥ {{ item.likes_count }}
+                        </span>
+                    </li>
+                </ul>
+                <p v-else class="text-sm text-muted-foreground">
+                    За этот период лайков пока нет — будь первым.
+                </p>
+            </div>
         </div>
     </section>
 

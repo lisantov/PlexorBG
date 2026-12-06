@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import PageContainer from '@/components/layout/PageContainer.vue';
-import PagePanel from '@/components/layout/PagePanel.vue';
-import PageTitle from '@/components/layout/PageTitle.vue';
+import PageLayout from '@/components/layout/PageLayout.vue';
+import { pagePanelClass } from '@/lib/layout';
+import { formatDateTime } from '@/lib/format';
 import { show as taskShow } from '@/routes/tasks';
 
 type SolutionItem = {
@@ -19,20 +19,17 @@ type Props = {
 
 defineProps<Props>();
 
-const formatDate = (value: string | null) =>
-    value ? new Date(value).toLocaleString() : '—';
 </script>
 
 <template>
     <Head title="Мои решения" />
 
-    <PageContainer narrow>
-        <PageTitle
-            title="Мои решения"
-            description="Все опубликованные решения тренажёров."
-        />
-
-        <PagePanel>
+    <PageLayout
+        narrow
+        title="Мои решения"
+        description="Все опубликованные решения тренажёров."
+    >
+        <div :class="pagePanelClass">
             <p
                 v-if="solutions.length === 0"
                 class="border border-border px-4 py-8 text-center text-sm text-muted-foreground"
@@ -64,7 +61,7 @@ const formatDate = (value: string | null) =>
                             {{ item.task_title }}
                         </Link>
                         <span class="text-xs text-muted-foreground">{{
-                            formatDate(item.created_at)
+                            formatDateTime(item.created_at)
                         }}</span>
                     </div>
                     <pre
@@ -73,6 +70,6 @@ const formatDate = (value: string | null) =>
                     >
                 </li>
             </ul>
-        </PagePanel>
-    </PageContainer>
+        </div>
+    </PageLayout>
 </template>

@@ -53,6 +53,6 @@ class UserController extends Controller
             'message' => 'Пользователь обновлён.',
         ]);
 
-        return to_route('admin.index', ['tab' => 'users']);
+        return to_route('admin.users.index');
     }
 }

@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { Form, Head, Link } from '@inertiajs/vue3';
 import UserController from '@/actions/App/Http/Controllers/Admin/UserController';
-import InputError from '@/components/InputError.vue';
+import InputError from '@/components/forms/InputError.vue';
+import PageLayout from '@/components/layout/PageLayout.vue';
+import { pagePanelClass } from '@/lib/layout';
+import { formatDateTime } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { index as adminIndex } from '@/routes/admin';
+import { index as adminUsersIndex } from '@/routes/admin/users';
 
 type RoleOption = {
     id: string;
@@ -27,23 +30,20 @@ type Props = {
     roles: RoleOption[];
 };
 
-const props = defineProps<Props>();
-
-const formatDate = (value: string | null) =>
-    value ? new Date(value).toLocaleString() : '—';
+defineProps<Props>();
 </script>
 
 <template>
     <Head title="Редактировать пользователя" />
 
-    <div class="mx-auto max-w-lg px-4 py-10">
-        <h1 class="mb-2 text-2xl font-semibold">Пользователь</h1>
-        <p class="mb-6 text-sm text-muted-foreground">
-            Зарегистрирован: {{ formatDate(user.created_at) }}
-        </p>
-
+    <PageLayout
+        narrow
+        title="Пользователь"
+        :description="`Зарегистрирован: ${formatDateTime(user.created_at)}`"
+    >
+        <div :class="[pagePanelClass, 'flex flex-col gap-4']">
         <Form
-            v-bind="UserController.update.form(props.user.id)"
+            v-bind="UserController.update.form(user.id)"
             class="mb-8 flex flex-col gap-4"
             v-slot="{ errors, processing }"
         >
@@ -108,12 +108,13 @@ const formatDate = (value: string | null) =>
             <div class="flex gap-4">
                 <Button type="submit" :disabled="processing">Сохранить</Button>
                 <Link
-                    :href="adminIndex({ query: { tab: 'users' } })"
+                    :href="adminUsersIndex()"
                     class="py-2 text-sm underline"
                 >
                     Отмена
                 </Link>
             </div>
         </Form>
-    </div>
+        </div>
+    </PageLayout>
 </template>

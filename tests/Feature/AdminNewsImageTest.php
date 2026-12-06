@@ -27,7 +27,7 @@ class AdminNewsImageTest extends TestCase
             'image' => $this->image(),
         ]);
 
-        $response->assertRedirect(route('admin.index', ['tab' => 'news']));
+        $response->assertRedirect(route('admin.news.index'));
         $news = News::query()->sole();
         $this->assertSame($admin->id, $news->author_id);
         $this->assertSame('Published', $news->title);
@@ -73,7 +73,7 @@ class AdminNewsImageTest extends TestCase
             'image' => $this->image(),
         ]);
 
-        $response->assertRedirect(route('admin.index', ['tab' => 'news']));
+        $response->assertRedirect(route('admin.news.index'));
         $news->refresh();
         $this->assertSame('Updated', $news->title);
         $this->assertNotSame('news/old.jpg', $news->image_path);
@@ -101,7 +101,7 @@ class AdminNewsImageTest extends TestCase
             'remove_image' => true,
         ]);
 
-        $response->assertRedirect(route('admin.index', ['tab' => 'news']));
+        $response->assertRedirect(route('admin.news.index'));
         $this->assertNull($news->fresh()->image_path);
         $disk->assertMissing('news/old.jpg');
     }

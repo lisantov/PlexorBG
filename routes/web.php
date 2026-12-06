@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Commentary\LikeController as CommentaryLikeController;
 use App\Http\Controllers\HomeController;
-use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserSolutionsController;
 use App\Http\Controllers\News\CommentaryController as NewsCommentaryController;
 use App\Http\Controllers\News\LikeController as NewsLikeController;
@@ -58,7 +57,7 @@ Route::middleware(['auth'])->group(function () {
 });
 
 Route::middleware(['auth'])->group(function () {
-    Route::get('profile', [ProfileController::class, 'show'])->name('profile.index');
+    Route::redirect('profile', '/settings')->name('profile.index');
     Route::get('my-solutions', [UserSolutionsController::class, 'index'])->name('user.solutions.index');
 
     Route::redirect('dashboard', '/')->name('dashboard');

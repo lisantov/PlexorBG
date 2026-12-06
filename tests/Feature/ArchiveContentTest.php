@@ -30,7 +30,7 @@ class ArchiveContentTest extends TestCase
 
         $this->actingAs($admin)
             ->delete(route('admin.news.destroy', $news))
-            ->assertRedirect(route('admin.index', ['tab' => 'news']));
+            ->assertRedirect(route('admin.news.index'));
 
         $news->refresh();
 
@@ -56,7 +56,7 @@ class ArchiveContentTest extends TestCase
 
         $this->actingAs($admin)
             ->delete(route('admin.tasks.destroy', $task))
-            ->assertRedirect(route('admin.index', ['tab' => 'tasks']));
+            ->assertRedirect(route('admin.tasks.index'));
 
         $task->refresh();
 

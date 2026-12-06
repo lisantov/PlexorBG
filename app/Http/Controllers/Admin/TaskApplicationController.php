@@ -41,7 +41,7 @@ class TaskApplicationController extends Controller
                 'author_email' => $task->user?->email,
                 'created_at' => $task->created_at?->toIso8601String(),
             ],
-            'applicationsListHref' => route('admin.index', ['tab' => 'applications']),
+            'applicationsListHref' => route('admin.applications.index'),
         ]);
     }
 
@@ -64,7 +64,7 @@ class TaskApplicationController extends Controller
             'message' => 'Заявка одобрена, тренажёр опубликован.',
         ]);
 
-        return to_route('admin.index', ['tab' => 'applications']);
+        return to_route('admin.applications.index');
     }
 
     /**
@@ -83,6 +83,6 @@ class TaskApplicationController extends Controller
             'message' => 'Заявка отклонена.',
         ]);
 
-        return to_route('admin.index', ['tab' => 'applications']);
+        return to_route('admin.applications.index');
     }
 }

@@ -2,8 +2,8 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import SolveController from '@/actions/App/Http/Controllers/Tasks/SolveController';
-import PageContainer from '@/components/layout/PageContainer.vue';
-import PagePanel from '@/components/layout/PagePanel.vue';
+import PageLayout from '@/components/layout/PageLayout.vue';
+import { pagePanelClass } from '@/lib/layout';
 import { Button } from '@/components/ui/button';
 import { show as taskShow, index as tasksIndex } from '@/routes/tasks';
 import type { TaskDetail } from '@/types/task-catalog';
@@ -81,7 +81,7 @@ const resetSolution = () => {
 <template>
     <Head :title="`Решение: ${task.title}`" />
 
-    <PageContainer>
+    <PageLayout>
         <div class="mb-6 flex flex-wrap items-center gap-4 text-sm">
             <Link
                 :href="tasksIndex()"
@@ -98,7 +98,7 @@ const resetSolution = () => {
         </div>
 
         <div class="grid min-h-[calc(100vh-12rem)] gap-6 lg:grid-cols-2">
-            <PagePanel class="flex flex-col gap-6">
+            <div :class="[pagePanelClass, 'flex flex-col gap-6']">
                 <div class="space-y-3">
                     <h1 class="text-2xl font-bold tracking-tight lg:text-3xl">
                         {{ task.title }}
@@ -139,9 +139,14 @@ const resetSolution = () => {
                         Сбросить решение
                     </Button>
                 </div>
-            </PagePanel>
+            </div>
 
-            <PagePanel class="flex min-h-[28rem] flex-col !p-0 lg:min-h-0">
+            <div
+                :class="[
+                    pagePanelClass,
+                    'flex min-h-[28rem] flex-col !p-0 lg:min-h-0',
+                ]"
+            >
                 <label
                     for="solution-code"
                     class="border-b border-border px-4 py-3 text-sm font-medium"
@@ -155,7 +160,7 @@ const resetSolution = () => {
                     spellcheck="false"
                     placeholder="// ваш код"
                 />
-            </PagePanel>
+            </div>
         </div>
-    </PageContainer>
+    </PageLayout>
 </template>

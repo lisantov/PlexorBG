@@ -9,6 +9,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('index');
+    Route::get('news', [DashboardController::class, 'news'])->name('news.index');
+    Route::get('tasks', [DashboardController::class, 'tasks'])->name('tasks.index');
+    Route::get('applications', [DashboardController::class, 'applications'])->name('applications.index');
+    Route::get('users', [DashboardController::class, 'users'])->name('users.index');
 
     Route::get('news/create', [NewsController::class, 'create'])->name('news.create');
     Route::post('news', [NewsController::class, 'store'])->name('news.store');

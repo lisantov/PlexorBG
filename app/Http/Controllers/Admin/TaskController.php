@@ -36,7 +36,7 @@ class TaskController extends Controller
             'message' => 'Тренажёр опубликован.',
         ]);
 
-        return to_route('admin.index', ['tab' => 'tasks']);
+        return to_route('admin.tasks.index');
     }
 
     /**
@@ -84,7 +84,7 @@ class TaskController extends Controller
             'message' => 'Тренажёр обновлён.',
         ]);
 
-        return to_route('admin.index', ['tab' => 'tasks']);
+        return to_route('admin.tasks.index');
     }
 
     /**
@@ -99,6 +99,6 @@ class TaskController extends Controller
             'message' => 'Тренажёр архивирован.',
         ]);
 
-        return to_route('admin.index', ['tab' => 'tasks']);
+        return to_route('admin.tasks.index');
     }
 }

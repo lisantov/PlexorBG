@@ -1,15 +1,24 @@
 <script setup lang="ts">
-import { Form, Head, Link, usePage } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import { ChevronDown } from '@lucide/vue';
+import { computed } from 'vue';
 import TaskCommentaryController from '@/actions/App/Http/Controllers/Tasks/CommentaryController';
 import TaskLikeController from '@/actions/App/Http/Controllers/Tasks/LikeController';
-import CommentThread from '@/components/comments/CommentThread.vue';
-import LikeButton from '@/components/LikeButton.vue';
-import PageContainer from '@/components/layout/PageContainer.vue';
-import PagePanel from '@/components/layout/PagePanel.vue';
-import InputError from '@/components/InputError.vue';
-import { Button } from '@/components/ui/button';
+import SolutionCommentaryController from '@/actions/App/Http/Controllers/Tasks/SolutionCommentaryController';
+import SolutionLikeController from '@/actions/App/Http/Controllers/Tasks/SolutionLikeController';
+import CommentThread from '@/components/shared/CommentThread.vue';
+import LikeButton from '@/components/shared/LikeButton.vue';
 import { login } from '@/routes';
+import PageLayout from '@/components/layout/PageLayout.vue';
+import { formatDateTime } from '@/lib/format';
+import { pagePanelClass } from '@/lib/layout';
+import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { edit } from '@/routes/admin/tasks';
 import {
     index as tasksIndex,
@@ -17,14 +26,6 @@ import {
     solve as taskSolve,
 } from '@/routes/tasks';
 import type { CommentNode } from '@/types/comment';
-import TaskSolutionCard from '@/components/tasks/TaskSolutionCard.vue';
-import { ChevronDown } from '@lucide/vue';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import type {
     SolutionSort,
     TaskShowTab,
@@ -51,13 +52,6 @@ const commentForm = computed(() =>
     TaskCommentaryController.store.form(props.task.id),
 );
 
-const tabLinkClass = (active: boolean) => [
-    'border-b-2 px-1 pb-2 text-sm transition-colors',
-    active
-        ? 'border-primary text-primary font-medium'
-        : 'border-transparent text-muted-foreground hover:text-foreground',
-];
-
 const tabHref = (value: TaskShowTab) =>
     taskShow(props.task.id, {
         query: {
@@ -66,10 +60,22 @@ const tabHref = (value: TaskShowTab) =>
         },
     });
 
-const solutionSortOptions: { value: SolutionSort; label: string }[] = [
+const tabClass = (active: boolean) => [
+    'border-b-2 px-1 pb-2 text-sm transition-colors',
+    active
+        ? 'border-primary text-primary font-medium'
+        : 'border-transparent text-muted-foreground hover:text-foreground',
+];
+
+const solutionSortOptions = [
     { value: 'latest', label: 'Сначала новые' },
     { value: 'likes', label: 'По лайкам' },
-];
+] as const;
+
+const solutionSortHref = (value: SolutionSort) =>
+    taskShow(props.task.id, {
+        query: { tab: 'solutions', solution_sort: value },
+    });
 
 const solutionSortLabel = computed(
     () =>
@@ -77,18 +83,14 @@ const solutionSortLabel = computed(
             ?.label ?? 'Сортировка',
 );
 
-const solutionSortHref = (value: SolutionSort) =>
-    taskShow(props.task.id, {
-        query: { tab: 'solutions', solution_sort: value },
-    });
-
-const showTaskCommentForm = ref(false);
+const solutionCommentForm = (id: string) =>
+    SolutionCommentaryController.store.form(id);
 </script>
 
 <template>
     <Head :title="task.title" />
 
-    <PageContainer narrow>
+    <PageLayout narrow>
         <Link
             :href="tasksIndex()"
             class="mb-6 inline-block text-sm text-muted-foreground hover:text-primary"
@@ -96,7 +98,7 @@ const showTaskCommentForm = ref(false);
             ← Все тренажёры
         </Link>
 
-        <PagePanel class="mb-8 space-y-5">
+        <div :class="[pagePanelClass, 'mb-8 space-y-5']">
             <h1 class="text-3xl font-bold tracking-tight lg:text-4xl">
                 {{ task.title }}
             </h1>
@@ -111,27 +113,30 @@ const showTaskCommentForm = ref(false);
                     :like-form="TaskLikeController.toggle.form(task.id)"
                 />
             </div>
-        </PagePanel>
+        </div>
 
         <nav class="mb-8 flex flex-wrap gap-6 border-b-2 border-border/80">
-            <Link :href="tabHref('task')" :class="tabLinkClass(tab === 'task')">
+            <Link :href="tabHref('task')" :class="tabClass(tab === 'task')">
                 Задача
             </Link>
             <Link
                 :href="tabHref('solutions')"
-                :class="tabLinkClass(tab === 'solutions')"
+                :class="tabClass(tab === 'solutions')"
             >
                 Решения ({{ solutions_count }})
             </Link>
             <Link
                 :href="tabHref('comments')"
-                :class="tabLinkClass(tab === 'comments')"
+                :class="tabClass(tab === 'comments')"
             >
                 Комментарии ({{ comments_count }})
             </Link>
         </nav>
 
-        <PagePanel v-if="tab === 'task'" class="mb-8 space-y-5">
+        <div
+            v-if="tab === 'task'"
+            :class="[pagePanelClass, 'mb-8 space-y-5']"
+        >
             <section
                 class="rounded-xl border-2 border-border/80 bg-background/50 p-5 text-base leading-relaxed whitespace-pre-wrap"
             >
@@ -153,9 +158,12 @@ const showTaskCommentForm = ref(false);
                     Редактировать
                 </Link>
             </div>
-        </PagePanel>
+        </div>
 
-        <PagePanel v-else-if="tab === 'solutions'" class="space-y-4">
+        <div
+            v-else-if="tab === 'solutions'"
+            :class="[pagePanelClass, 'space-y-4']"
+        >
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <p class="text-sm text-muted-foreground">
                     Все отправленные решения по этому тренажёру.
@@ -179,7 +187,11 @@ const showTaskCommentForm = ref(false);
                                 as-child
                             >
                                 <Link
-                                    :href="solutionSortHref(option.value)"
+                                    :href="
+                                        solutionSortHref(
+                                            option.value as SolutionSort,
+                                        )
+                                    "
                                     preserve-scroll
                                     class="w-full cursor-pointer"
                                     :class="
@@ -194,9 +206,7 @@ const showTaskCommentForm = ref(false);
                         </DropdownMenuContent>
                     </DropdownMenu>
                     <Button v-if="user" as-child variant="secondary" size="sm">
-                        <Link :href="taskSolve(task.id)"
-                            >Решить снова</Link
-                        >
+                        <Link :href="taskSolve(task.id)">Решить снова</Link>
                     </Button>
                 </div>
             </div>
@@ -219,84 +229,64 @@ const showTaskCommentForm = ref(false);
                 v-else
                 class="divide-y divide-border border border-border text-sm"
             >
-                <TaskSolutionCard
+                <li
                     v-for="item in solutions"
                     :key="item.id"
-                    :solution="item"
-                    :can-interact="!!user"
-                />
+                    class="space-y-4 px-4 py-4"
+                >
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-3"
+                    >
+                        <p class="text-xs text-muted-foreground">
+                            <span
+                                v-if="item.author"
+                                class="font-medium text-foreground"
+                                >{{ item.author }}</span
+                            >
+                            <span class="ml-2">{{
+                                formatDateTime(item.created_at)
+                            }}</span>
+                        </p>
+                        <LikeButton
+                            :likes_count="item.likes_count"
+                            :liked="item.liked"
+                            :can-like="!!user"
+                            :like-form="
+                                SolutionLikeController.toggle.form(item.id)
+                            "
+                        />
+                    </div>
+                    <pre
+                        class="overflow-x-auto rounded-md border border-border bg-muted/30 p-3 font-mono text-xs whitespace-pre-wrap"
+                        >{{ item.code ?? '' }}</pre
+                    >
+                    <div class="border-t border-border pt-4">
+                        <CommentThread
+                            section
+                            compact
+                            preserve-scroll
+                            :show-login-prompt="false"
+                            :title="`Комментарии (${item.comments_count})`"
+                            :comments="item.comments"
+                            :comment-form="solutionCommentForm(item.id)"
+                            :can-interact="!!user"
+                            field-label="Комментарий к решению"
+                            :field-id="`solution-comment-${item.id}`"
+                        />
+                    </div>
+                </li>
             </ul>
-        </PagePanel>
+        </div>
 
-        <PagePanel v-else class="space-y-6">
+        <div v-else :class="pagePanelClass">
             <CommentThread
-                v-if="comments.length"
+                section
                 :comments="comments"
                 :comment-form="commentForm"
-                :can-reply="!!user"
-                :can-like="!!user"
+                :can-interact="!!user"
+                field-label="Комментарий к тренажёру"
+                field-id="task-comment"
             />
-            <p v-else class="text-sm text-muted-foreground">
-                Пока нет комментариев.
-            </p>
-
-            <div v-if="user" class="border-t border-border pt-6">
-                <Button
-                    v-if="!showTaskCommentForm"
-                    type="button"
-                    variant="outline"
-                    @click="showTaskCommentForm = true"
-                >
-                    Написать комментарий
-                </Button>
-
-                <Form
-                    v-else
-                    v-bind="commentForm"
-                    reset-on-success
-                    class="flex flex-col gap-3"
-                    v-slot="{ errors, processing }"
-                    @success="showTaskCommentForm = false"
-                >
-                    <label class="text-sm font-medium" for="task-comment">
-                        Комментарий к тренажёру
-                    </label>
-                    <textarea
-                        id="task-comment"
-                        v-focus
-                        name="content"
-                        required
-                        rows="4"
-                        maxlength="2000"
-                        class="w-full border border-border bg-background p-2 text-sm"
-                        placeholder="Текст комментария"
-                    />
-                    <InputError :message="errors.content" />
-                    <div class="flex flex-wrap gap-2">
-                        <Button
-                            type="submit"
-                            :disabled="processing"
-                            class="w-fit"
-                        >
-                            Отправить
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            @click="showTaskCommentForm = false"
-                        >
-                            Отмена
-                        </Button>
-                    </div>
-                </Form>
-            </div>
-            <p
-                v-else
-                class="border-t border-border pt-6 text-sm text-muted-foreground"
-            >
-                <Link :href="login()" class="underline">Войдите</Link>, чтобы
-                оставить комментарий.
-            </p>
-        </PagePanel>
-    </PageContainer>
+        </div>
+    </PageLayout>
 </template>

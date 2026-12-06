@@ -115,7 +115,7 @@ class TaskApplicationModerationController extends Controller
     private function applicationsListHref(User $user): string
     {
         if ($user->isAdmin()) {
-            return route('admin.index', ['tab' => 'applications']);
+            return route('admin.applications.index');
         }
 
         return route('task-applications.moderation.index');

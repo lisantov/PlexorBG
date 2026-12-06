@@ -24,7 +24,7 @@ class AdminTaskCreationTest extends TestCase
             'content' => 'Read a and b, print a+b',
             'reference_code' => 'print(42)',
             'answer' => '42',
-        ])->assertRedirect(route('admin.index', ['tab' => 'tasks']));
+        ])->assertRedirect(route('admin.tasks.index'));
 
         $this->assertDatabaseHas('tasks', [
             'user_id' => $admin->id,
@@ -48,7 +48,7 @@ class AdminTaskCreationTest extends TestCase
             'description' => 'Description',
             'content' => 'Instructions',
             'answer' => '42',
-        ])->assertRedirect(route('admin.index', ['tab' => 'tasks']));
+        ])->assertRedirect(route('admin.tasks.index'));
 
         $this->assertDatabaseHas('tasks', [
             'user_id' => $admin->id,

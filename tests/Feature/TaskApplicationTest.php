@@ -81,7 +81,7 @@ class TaskApplicationTest extends TestCase
             route('admin.task-applications.approve', $task),
         );
 
-        $response->assertRedirect(route('admin.index', ['tab' => 'applications']));
+        $response->assertRedirect(route('admin.applications.index'));
 
         $task->refresh();
         $this->assertSame(TaskStatus::APPROVED, $task->status);
@@ -114,7 +114,7 @@ class TaskApplicationTest extends TestCase
             ],
         );
 
-        $response->assertRedirect(route('admin.index', ['tab' => 'applications']));
+        $response->assertRedirect(route('admin.applications.index'));
 
         $task->refresh();
         $this->assertSame(TaskStatus::APPROVED, $task->status);
@@ -130,7 +130,7 @@ class TaskApplicationTest extends TestCase
 
         $this->actingAs($admin)
             ->post(route('admin.task-applications.reject', $task))
-            ->assertRedirect(route('admin.index', ['tab' => 'applications']));
+            ->assertRedirect(route('admin.applications.index'));
 
         $this->assertDatabaseHas('tasks', [
             'id' => $task->id,
@@ -153,7 +153,7 @@ class TaskApplicationTest extends TestCase
                 'reference_code' => '',
                 'answer' => null,
             ])
-            ->assertRedirect(route('admin.index', ['tab' => 'applications']));
+            ->assertRedirect(route('admin.applications.index'));
 
         $this->assertDatabaseHas('tasks', [
             'id' => $task->id,

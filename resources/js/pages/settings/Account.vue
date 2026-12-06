@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { Form, Head, usePage } from '@inertiajs/vue3';
+import { Form, Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
-import Heading from '@/components/Heading.vue';
-import InputError from '@/components/InputError.vue';
-import PasswordInput from '@/components/PasswordInput.vue';
-import PageContainer from '@/components/layout/PageContainer.vue';
-import PageTitle from '@/components/layout/PageTitle.vue';
+import InputError from '@/components/forms/InputError.vue';
+import PasswordInput from '@/components/forms/PasswordInput.vue';
+import PageLayout from '@/components/layout/PageLayout.vue';
+import { pagePanelClass } from '@/lib/layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { index as mySolutionsIndex } from '@/routes/user/solutions';
 
 type Props = {
     passwordRules: string;
@@ -23,20 +23,35 @@ const user = computed(() => page.props.auth.user);
 </script>
 
 <template>
-    <Head title="Настройки аккаунта" />
+    <Head title="Профиль" />
 
-    <PageContainer narrow>
-        <PageTitle
-            title="Настройки аккаунта"
-            description="Профиль и пароль на одной странице."
-        />
+    <PageLayout
+        narrow
+        title="Профиль"
+        description="Аккаунт, пароль и быстрые ссылки."
+    >
+        <div
+            v-if="user"
+            :class="[pagePanelClass, 'mb-10 flex flex-wrap items-center justify-between gap-4']"
+        >
+            <dl class="grid gap-2 text-sm sm:grid-cols-[5rem_1fr]">
+                <dt class="text-muted-foreground">Логин</dt>
+                <dd class="font-medium">{{ user.login }}</dd>
+                <dt class="text-muted-foreground">Email</dt>
+                <dd>{{ user.email }}</dd>
+            </dl>
+            <Button as-child variant="secondary">
+                <Link :href="mySolutionsIndex()">Мои решения</Link>
+            </Button>
+        </div>
 
         <section class="mb-10 space-y-6">
-            <Heading
-                variant="small"
-                title="Профиль"
-                description="Логин и электронная почта."
-            />
+            <header>
+                <h2 class="mb-0.5 text-base font-medium">Данные профиля</h2>
+                <p class="text-sm text-muted-foreground">
+                    Изменить логин и почту.
+                </p>
+            </header>
             <Form
                 v-if="user"
                 v-bind="ProfileController.update.form()"
@@ -67,17 +82,18 @@ const user = computed(() => page.props.auth.user);
                     <InputError :message="errors.email" />
                 </div>
                 <Button :disabled="processing" data-test="update-profile-button">
-                    Сохранить профиль
+                    Сохранить
                 </Button>
             </Form>
         </section>
 
-        <section class="mb-10 space-y-6 border-t border-border pt-10">
-            <Heading
-                variant="small"
-                title="Пароль"
-                description="6–8 символов, обязательны буквы и цифры."
-            />
+        <section class="space-y-6 border-t border-border pt-10">
+            <header>
+                <h2 class="mb-0.5 text-base font-medium">Пароль</h2>
+                <p class="text-sm text-muted-foreground">
+                    6–8 символов, обязательны буквы и цифры.
+                </p>
+            </header>
             <Form
                 v-bind="SecurityController.update.form()"
                 reset-on-success
@@ -126,5 +142,5 @@ const user = computed(() => page.props.auth.user);
                 </Button>
             </Form>
         </section>
-    </PageContainer>
+    </PageLayout>
 </template>

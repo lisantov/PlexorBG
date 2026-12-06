@@ -28,7 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'moderate.tasks' => EnsureUserCanModerateTaskApplications::class,
         ]);
 
-        $middleware->encryptCookies(except: ['sidebar_state']);
+        $middleware->encryptCookies(except: []);
 
         $middleware->web(append: [
             HandleInertiaRequests::class,

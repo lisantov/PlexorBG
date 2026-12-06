@@ -44,7 +44,6 @@ class HandleInertiaRequests extends Middleware
                 'canModerateTaskApplications' => $request->user()?->canModerateTaskApplications() ?? false,
                 'isModerator' => $request->user()?->isModerator() ?? false,
             ],
-            'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
 }

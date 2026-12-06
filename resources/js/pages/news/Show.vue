@@ -1,15 +1,13 @@
 <script setup lang="ts">
-import { Form, Head, Link, usePage } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import CommentaryController from '@/actions/App/Http/Controllers/News/CommentaryController';
 import NewsLikeController from '@/actions/App/Http/Controllers/News/LikeController';
-import CommentThread from '@/components/comments/CommentThread.vue';
-import LikeButton from '@/components/LikeButton.vue';
-import PageContainer from '@/components/layout/PageContainer.vue';
-import PagePanel from '@/components/layout/PagePanel.vue';
-import InputError from '@/components/InputError.vue';
-import { Button } from '@/components/ui/button';
-import { login } from '@/routes';
+import CommentThread from '@/components/shared/CommentThread.vue';
+import LikeButton from '@/components/shared/LikeButton.vue';
+import PageLayout from '@/components/layout/PageLayout.vue';
+import { pagePanelClass } from '@/lib/layout';
+import { formatDateTime } from '@/lib/format';
 import { edit } from '@/routes/admin/news';
 import { index as newsIndex } from '@/routes/news';
 import type { CommentNode } from '@/types/comment';
@@ -21,19 +19,20 @@ type Props = {
     comments_count: number;
 };
 
-defineProps<Props>();
+const props = defineProps<Props>();
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 const isAdmin = computed(() => page.props.auth.isAdmin);
-
-const showCommentForm = ref(false);
+const commentForm = computed(() =>
+    CommentaryController.store.form(props.news.id),
+);
 </script>
 
 <template>
     <Head :title="news.title" />
 
-    <PageContainer narrow>
+    <PageLayout narrow>
         <Link
             :href="newsIndex()"
             class="mb-6 inline-block text-sm text-muted-foreground hover:text-primary"
@@ -41,7 +40,7 @@ const showCommentForm = ref(false);
             ← Все новости
         </Link>
 
-        <PagePanel class="mb-8 space-y-5">
+        <div :class="[pagePanelClass, 'mb-8 space-y-5']">
             <h1 class="text-3xl font-bold tracking-tight lg:text-4xl">
                 {{ news.title }}
             </h1>
@@ -50,14 +49,14 @@ const showCommentForm = ref(false);
             >
                 <span v-if="news.author">{{ news.author }}</span>
                 <span v-if="news.created_at">
-                    {{ new Date(news.created_at).toLocaleString() }}
+                    {{ formatDateTime(news.created_at) }}
                 </span>
                 <LikeButton
-                    :likes_count="news.likes_count"
-                    :liked="news.liked"
-                    :can-like="!!user"
-                    :like-form="NewsLikeController.toggle.form(news.id)"
-                />
+                :likes_count="news.likes_count"
+                :liked="news.liked"
+                :can-like="!!user"
+                :like-form="NewsLikeController.toggle.form(news.id)"
+            />
             </div>
             <img
                 v-if="news.image_url"
@@ -75,81 +74,18 @@ const showCommentForm = ref(false);
             >
                 Редактировать
             </Link>
-        </PagePanel>
+        </div>
 
-        <PagePanel class="space-y-6">
-            <h2 class="text-xl font-semibold">
-                Комментарии ({{ comments_count }})
-            </h2>
-
+        <div :class="pagePanelClass">
             <CommentThread
-                v-if="comments.length"
+                section
+                :title="`Комментарии (${comments_count})`"
                 :comments="comments"
-                :comment-form="CommentaryController.store.form(news.id)"
-                :can-reply="!!user"
-                :can-like="!!user"
+                :comment-form="commentForm"
+                :can-interact="!!user"
+                field-label="Комментарий к новости"
+                field-id="news-comment"
             />
-            <p v-else class="text-sm text-muted-foreground">
-                Пока нет комментариев.
-            </p>
-
-            <div v-if="user" class="border-t border-border pt-6">
-                <Button
-                    v-if="!showCommentForm"
-                    type="button"
-                    variant="outline"
-                    @click="showCommentForm = true"
-                >
-                    Написать комментарий
-                </Button>
-
-                <Form
-                    v-else
-                    v-bind="CommentaryController.store.form(news.id)"
-                    reset-on-success
-                    class="flex flex-col gap-3"
-                    v-slot="{ errors, processing }"
-                    @success="showCommentForm = false"
-                >
-                    <label class="text-sm font-medium" for="content">
-                        Комментарий к новости
-                    </label>
-                    <textarea
-                        id="content"
-                        v-focus
-                        name="content"
-                        required
-                        rows="4"
-                        maxlength="2000"
-                        class="w-full border border-border bg-background p-2 text-sm"
-                        placeholder="Текст комментария"
-                    />
-                    <InputError :message="errors.content" />
-                    <div class="flex flex-wrap gap-2">
-                        <Button
-                            type="submit"
-                            :disabled="processing"
-                            class="w-fit"
-                        >
-                            Отправить
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            @click="showCommentForm = false"
-                        >
-                            Отмена
-                        </Button>
-                    </div>
-                </Form>
-            </div>
-            <p
-                v-else
-                class="border-t border-border pt-6 text-sm text-muted-foreground"
-            >
-                <Link :href="login()" class="underline">Войдите</Link>, чтобы
-                оставить комментарий.
-            </p>
-        </PagePanel>
-    </PageContainer>
+        </div>
+    </PageLayout>
 </template>

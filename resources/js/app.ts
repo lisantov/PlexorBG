@@ -1,5 +1,4 @@
 import { createInertiaApp } from '@inertiajs/vue3';
-import { initializeTheme } from '@/composables/useAppearance';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
@@ -35,8 +34,6 @@ void createInertiaApp({
         color: '#4B5563',
     },
 });
-
-initializeTheme();
 
 // This will listen for flash toast data from the server...
 initializeFlashToast();

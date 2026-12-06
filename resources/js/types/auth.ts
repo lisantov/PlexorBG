@@ -12,5 +12,5 @@ export type Auth = {
     user: User | null;
     isAdmin: boolean;
     isModerator: boolean;
-    canModerateTrainerApplications: boolean;
+    canModerateTaskApplications: boolean;
 };

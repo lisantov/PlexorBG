@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\News;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreNewsCommentaryRequest;
+use App\Http\Requests\CommentaryRequest;
 use App\Models\News;
 use App\Services\CommentaryService;
 use Illuminate\Http\RedirectResponse;
@@ -15,7 +15,7 @@ class CommentaryController extends Controller
     /**
      * Добавляет комментарий к новости.
      */
-    public function store(StoreNewsCommentaryRequest $request, News $news): RedirectResponse
+    public function store(CommentaryRequest $request, News $news): RedirectResponse
     {
         $this->comments->store(
             $news,

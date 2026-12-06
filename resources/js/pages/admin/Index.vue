@@ -2,7 +2,7 @@
 import { Form, Head, Link } from '@inertiajs/vue3';
 import { ChevronDown } from '@lucide/vue';
 import NewsController from '@/actions/App/Http/Controllers/Admin/NewsController';
-import TrainerController from '@/actions/App/Http/Controllers/Admin/TrainerController';
+import TaskController from '@/actions/App/Http/Controllers/Admin/TaskController';
 import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog.vue';
 import PageContainer from '@/components/layout/PageContainer.vue';
 import PagePanel from '@/components/layout/PagePanel.vue';
@@ -21,19 +21,19 @@ import {
     edit as adminNewsEdit,
 } from '@/routes/admin/news';
 import {
-    create as adminTrainerCreate,
-    edit as adminTrainerEdit,
-} from '@/routes/admin/trainers';
+    create as adminTaskCreate,
+    edit as adminTaskEdit,
+} from '@/routes/admin/tasks';
 import { edit as adminUserEdit } from '@/routes/admin/users';
-import { show as adminApplicationShow } from '@/routes/admin/trainer-applications';
+import { show as adminApplicationShow } from '@/routes/admin/task-applications';
 import type {
     AdminNewsListItem,
     AdminNewsSort,
     AdminNewsStatusFilter,
     AdminTab,
-    AdminTrainerApplicationListItem,
-    AdminTrainerListItem,
-    AdminTrainerStatusFilter,
+    AdminTaskApplicationListItem,
+    AdminTaskListItem,
+    AdminTaskStatusFilter,
     AdminUserBlockedFilter,
     AdminUserListItem,
     AdminUserRoleFilter,
@@ -46,9 +46,9 @@ type Props = {
     news_search: string;
     news_sort: AdminNewsSort;
     news: AdminNewsListItem[];
-    trainer_status: AdminTrainerStatusFilter;
-    trainers: AdminTrainerListItem[];
-    trainerApplications: AdminTrainerApplicationListItem[];
+    task_status: AdminTaskStatusFilter;
+    tasks: AdminTaskListItem[];
+    taskApplications: AdminTaskApplicationListItem[];
     user_search: string;
     user_sort: AdminUserSort;
     user_role: AdminUserRoleFilter;
@@ -66,8 +66,8 @@ const newsStatusOptions: { value: AdminNewsStatusFilter; label: string }[] = [
     { value: 'ARCHIVED', label: 'В архиве' },
 ];
 
-const trainerStatusOptions: {
-    value: AdminTrainerStatusFilter;
+const taskStatusOptions: {
+    value: AdminTaskStatusFilter;
     label: string;
 }[] = [
     { value: 'all', label: 'Все статусы' },
@@ -164,11 +164,11 @@ function usersQuery(
 const newsStatusHref = (value: AdminNewsStatusFilter) =>
     newsQuery({ news_status: value });
 
-const trainerStatusHref = (value: AdminTrainerStatusFilter) =>
+const taskStatusHref = (value: AdminTaskStatusFilter) =>
     adminIndex({
         query: {
-            tab: 'trainers',
-            trainer_status: value === 'all' ? undefined : value,
+            tab: 'tasks',
+            task_status: value === 'all' ? undefined : value,
         },
     });
 
@@ -197,7 +197,7 @@ const newsStatusLabel = (status: AdminNewsListItem['status']) => {
     }
 };
 
-const trainerStatusLabel = (status: AdminTrainerListItem['status']) => {
+const taskStatusLabel = (status: AdminTaskListItem['status']) => {
     switch (status) {
         case 'APPROVED':
             return 'Опубликован';
@@ -230,8 +230,8 @@ const trainerStatusLabel = (status: AdminTrainerListItem['status']) => {
                 Новости
             </Link>
             <Link
-                :href="adminIndex({ query: { tab: 'trainers' } })"
-                :class="tabLinkClass(tab === 'trainers')"
+                :href="adminIndex({ query: { tab: 'tasks' } })"
+                :class="tabLinkClass(tab === 'tasks')"
             >
                 Тренажёры
             </Link>
@@ -414,20 +414,20 @@ const trainerStatusLabel = (status: AdminTrainerListItem['status']) => {
             </ul>
         </PagePanel>
 
-        <PagePanel v-else-if="tab === 'trainers'" class="space-y-4">
+        <PagePanel v-else-if="tab === 'tasks'" class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <p class="text-sm text-muted-foreground">
-                    Всего: {{ trainers.length }}
+                    Всего: {{ tasks.length }}
                 </p>
                 <div class="flex flex-wrap items-center gap-2">
                     <div class="flex flex-wrap gap-1 text-sm">
                         <Link
-                            v-for="option in trainerStatusOptions"
+                            v-for="option in taskStatusOptions"
                             :key="option.value"
-                            :href="trainerStatusHref(option.value)"
+                            :href="taskStatusHref(option.value)"
                             class="rounded-md border border-border px-3 py-1.5 transition-colors"
                             :class="
-                                trainer_status === option.value
+                                task_status === option.value
                                     ? 'bg-primary text-primary-foreground'
                                     : 'text-muted-foreground hover:text-foreground'
                             "
@@ -436,7 +436,7 @@ const trainerStatusLabel = (status: AdminTrainerListItem['status']) => {
                         </Link>
                     </div>
                     <Button as-child>
-                        <Link :href="adminTrainerCreate()">
+                        <Link :href="adminTaskCreate()">
                             Добавить тренажёр
                         </Link>
                     </Button>
@@ -444,7 +444,7 @@ const trainerStatusLabel = (status: AdminTrainerListItem['status']) => {
             </div>
 
             <p
-                v-if="trainers.length === 0"
+                v-if="tasks.length === 0"
                 class="border border-border px-4 py-8 text-center text-sm text-muted-foreground"
             >
                 Тренажёров пока нет.
@@ -455,7 +455,7 @@ const trainerStatusLabel = (status: AdminTrainerListItem['status']) => {
                 class="divide-y divide-border border border-border text-sm"
             >
                 <li
-                    v-for="item in trainers"
+                    v-for="item in tasks"
                     :key="item.id"
                     class="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                 >
@@ -465,7 +465,7 @@ const trainerStatusLabel = (status: AdminTrainerListItem['status']) => {
                             {{ item.description }}
                         </p>
                         <p class="text-xs text-muted-foreground">
-                            <span>{{ trainerStatusLabel(item.status) }}</span>
+                            <span>{{ taskStatusLabel(item.status) }}</span>
                             <span class="ml-2">{{
                                 formatDate(item.created_at)
                             }}</span>
@@ -473,12 +473,12 @@ const trainerStatusLabel = (status: AdminTrainerListItem['status']) => {
                     </div>
                     <div class="flex shrink-0 items-center gap-2">
                         <Button as-child variant="outline" size="sm">
-                            <Link :href="adminTrainerEdit(item.id)">
+                            <Link :href="adminTaskEdit(item.id)">
                                 Изменить
                             </Link>
                         </Button>
                         <ConfirmDeleteDialog
-                            :form="TrainerController.destroy.form(item.id)"
+                            :form="TaskController.destroy.form(item.id)"
                             title="Архивировать тренажёр?"
                             :description="`«${item.title}» исчезнет из каталога.`"
                             size="sm"
@@ -657,11 +657,11 @@ const trainerStatusLabel = (status: AdminTrainerListItem['status']) => {
 
         <PagePanel v-else class="space-y-4">
             <p class="text-sm text-muted-foreground">
-                Ожидают решения: {{ trainerApplications.length }}
+                Ожидают решения: {{ taskApplications.length }}
             </p>
 
             <p
-                v-if="trainerApplications.length === 0"
+                v-if="taskApplications.length === 0"
                 class="border border-border px-4 py-8 text-center text-sm text-muted-foreground"
             >
                 Нет заявок на рассмотрении.
@@ -672,7 +672,7 @@ const trainerStatusLabel = (status: AdminTrainerListItem['status']) => {
                 class="divide-y divide-border border border-border text-sm"
             >
                 <li
-                    v-for="item in trainerApplications"
+                    v-for="item in taskApplications"
                     :key="item.id"
                     class="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                 >

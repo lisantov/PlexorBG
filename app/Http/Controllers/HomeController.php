@@ -22,14 +22,14 @@ class HomeController extends Controller
     {
         return Inertia::render('Home', [
             'latest_news' => $this->news->latestForHome(),
-            'top_trainers' => [
-                'day' => $this->tasks->topTrainersSince(Carbon::now()->subDay()),
-                'week' => $this->tasks->topTrainersSince(Carbon::now()->subWeek()),
-                'month' => $this->tasks->topTrainersSince(Carbon::now()->subMonth()),
+            'top_tasks' => [
+                'day' => $this->tasks->topTasksSince(Carbon::now()->subDay()),
+                'week' => $this->tasks->topTasksSince(Carbon::now()->subWeek()),
+                'month' => $this->tasks->topTasksSince(Carbon::now()->subMonth()),
             ],
             'stats' => [
                 'users' => '1 200+',
-                'trainers' => '80+',
+                'tasks' => '80+',
                 'solutions' => '15 000+',
                 'discussions' => '3 400+',
             ],

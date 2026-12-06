@@ -13,7 +13,7 @@ import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { index as adminIndex } from '@/routes/admin';
 import { home, login, register } from '@/routes';
 import { index as news } from '@/routes/news';
-import { index as trainers } from '@/routes/trainers';
+import { index as tasks } from '@/routes/tasks';
 import type { InertiaLinkProps } from '@inertiajs/vue3';
 
 const page = usePage();
@@ -59,7 +59,7 @@ const navLinkClass = (href: NonNullable<InertiaLinkProps['href']>) => [
                 <Link :href="news()" :class="navLinkClass(news())"
                     >Новости</Link
                 >
-                <Link :href="trainers()" :class="navLinkClass(trainers())">
+                <Link :href="tasks()" :class="navLinkClass(tasks())">
                     Тренажёры
                 </Link>
                 <Link
@@ -111,7 +111,7 @@ const navLinkClass = (href: NonNullable<InertiaLinkProps['href']>) => [
                     >
                         <Link :href="home()">Главная</Link>
                         <Link :href="news()">Новости</Link>
-                        <Link :href="trainers()">Тренажёры</Link>
+                        <Link :href="tasks()">Тренажёры</Link>
                         <Link v-if="auth.isAdmin" :href="adminIndex()">
                             Админ
                         </Link>

@@ -3,14 +3,14 @@ import { Head, Link } from '@inertiajs/vue3';
 import PageContainer from '@/components/layout/PageContainer.vue';
 import PagePanel from '@/components/layout/PagePanel.vue';
 import PageTitle from '@/components/layout/PageTitle.vue';
-import { show as trainerShow } from '@/routes/trainers';
+import { show as taskShow } from '@/routes/tasks';
 
 type SolutionItem = {
     id: string;
     code: string | null;
     created_at: string | null;
-    trainer_id: string;
-    trainer_title: string | null;
+    task_id: string;
+    task_title: string | null;
 };
 
 type Props = {
@@ -53,15 +53,15 @@ const formatDate = (value: string | null) =>
                         class="flex flex-wrap items-center justify-between gap-2"
                     >
                         <Link
-                            v-if="item.trainer_title"
+                            v-if="item.task_title"
                             :href="
-                                trainerShow(item.trainer_id, {
+                                taskShow(item.task_id, {
                                     query: { tab: 'solutions' },
                                 })
                             "
                             class="font-medium text-primary underline"
                         >
-                            {{ item.trainer_title }}
+                            {{ item.task_title }}
                         </Link>
                         <span class="text-xs text-muted-foreground">{{
                             formatDate(item.created_at)

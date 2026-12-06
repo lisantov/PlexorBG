@@ -12,8 +12,8 @@ import {
 import { index as settingsIndex } from '@/routes/settings';
 import { index as profilePage } from '@/routes/profile';
 import { index as mySolutionsIndex } from '@/routes/user/solutions';
-import { index as trainerApplicationsIndex } from '@/routes/trainer-applications';
-import { index as moderationApplicationsIndex } from '@/routes/trainer-applications/moderation';
+import { index as taskApplicationsIndex } from '@/routes/task-applications';
+import { index as moderationApplicationsIndex } from '@/routes/task-applications/moderation';
 import type { User as AuthUser } from '@/types';
 
 type Props = {
@@ -46,7 +46,7 @@ const isModerator = computed(() => page.props.auth.isModerator);
             </Link>
         </DropdownMenuItem>
         <DropdownMenuItem v-if="!isAdmin" :as-child="true">
-            <Link class="cursor-pointer" :href="trainerApplicationsIndex()">
+            <Link class="cursor-pointer" :href="taskApplicationsIndex()">
                 <ClipboardList class="mr-2 h-4 w-4" />
                 Мои заявки
             </Link>

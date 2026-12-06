@@ -7,6 +7,7 @@ use App\Models\Commentary;
 use App\Models\Solution;
 use App\Models\Task;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 class TaskService
@@ -16,7 +17,7 @@ class TaskService
      *
      * @return list<array<string, mixed>>
      */
-    public function topTrainersSince(Carbon $since): array
+    public function topTasksSince(Carbon $since): array
     {
         return array_values(Task::query()
             ->with('user:id,login')
@@ -65,13 +66,13 @@ class TaskService
         }
 
         $items = $query->get()->map(fn (Task $task) => [
-                'id' => $task->id,
-                'title' => $task->title,
-                'description' => $task->description,
-                'created_at' => $task->created_at?->toIso8601String(),
-                'comments_count' => $task->comments_count,
-                ...$task->likeProps(),
-            ]);
+            'id' => $task->id,
+            'title' => $task->title,
+            'description' => $task->description,
+            'created_at' => $task->created_at?->toIso8601String(),
+            'comments_count' => $task->comments_count,
+            ...$task->likeProps(),
+        ]);
 
         return [
             'items' => $items->values()->all(),
@@ -153,7 +154,7 @@ class TaskService
         return [
             'tab' => $tab,
             'solution_sort' => $solutionSort,
-            'trainer' => [
+            'task' => [
                 'id' => $task->id,
                 'title' => $task->title,
                 'description' => $task->description,
@@ -242,7 +243,6 @@ class TaskService
         return $this->mapPendingApplicationList(
             Task::query()
                 ->where('status', TaskStatus::CREATED)
-                ->whereHas('user.role', fn ($query) => $query->where('name', '!=', 'Admin'))
         );
     }
 
@@ -268,7 +268,7 @@ class TaskService
     {
         $this->ensurePendingApplication($task);
 
-        if (! $user->canModerateTrainerApplications()) {
+        if (! $user->canModerateTaskApplications()) {
             abort(403);
         }
 
@@ -278,7 +278,7 @@ class TaskService
     }
 
     /**
-     * @param  \Illuminate\Database\Eloquent\Builder<Task>  $query
+     * @param  Builder<Task>  $query
      * @return list<array<string, mixed>>
      */
     private function mapPendingApplicationList($query): array
@@ -312,7 +312,7 @@ class TaskService
      *
      * @return array<string, mixed>
      */
-    public function solveTrainerPayload(Task $task): array
+    public function solveTaskPayload(Task $task): array
     {
         return [
             'id' => $task->id,

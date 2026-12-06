@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Middleware\EnsureUserCanModerateTrainerApplications;
+use App\Http\Middleware\EnsureUserCanModerateTaskApplications;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\EnsureUserIsNotAdmin;
 use App\Http\Middleware\EnsureUserIsNotBlocked;
@@ -25,7 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
             'not.admin' => EnsureUserIsNotAdmin::class,
-            'moderate.trainers' => EnsureUserCanModerateTrainerApplications::class,
+            'moderate.tasks' => EnsureUserCanModerateTaskApplications::class,
         ]);
 
         $middleware->encryptCookies(except: ['sidebar_state']);

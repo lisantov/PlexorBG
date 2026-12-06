@@ -7,14 +7,14 @@ use App\Http\Controllers\UserSolutionsController;
 use App\Http\Controllers\News\CommentaryController as NewsCommentaryController;
 use App\Http\Controllers\News\LikeController as NewsLikeController;
 use App\Http\Controllers\NewsController;
-use App\Http\Controllers\TrainerApplicationController;
-use App\Http\Controllers\TrainerApplicationModerationController;
-use App\Http\Controllers\TrainerController;
-use App\Http\Controllers\Trainers\CommentaryController as TrainerCommentaryController;
-use App\Http\Controllers\Trainers\LikeController as TrainerLikeController;
-use App\Http\Controllers\Trainers\SolutionCommentaryController;
-use App\Http\Controllers\Trainers\SolutionLikeController;
-use App\Http\Controllers\Trainers\SolveController;
+use App\Http\Controllers\TaskApplicationController;
+use App\Http\Controllers\TaskApplicationModerationController;
+use App\Http\Controllers\TaskController;
+use App\Http\Controllers\Tasks\CommentaryController as TaskCommentaryController;
+use App\Http\Controllers\Tasks\LikeController as TaskLikeController;
+use App\Http\Controllers\Tasks\SolutionCommentaryController;
+use App\Http\Controllers\Tasks\SolutionLikeController;
+use App\Http\Controllers\Tasks\SolveController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -30,31 +30,31 @@ Route::middleware(['auth'])->post('comments/{commentary}/like', [CommentaryLikeC
 Route::middleware(['auth'])->post('news/{news}/like', [NewsLikeController::class, 'toggle'])
     ->middleware('throttle:30,1')
     ->name('news.like.toggle');
-Route::get('trainers', [TrainerController::class, 'index'])->name('trainers.index');
-Route::get('trainers/{task}', [TrainerController::class, 'show'])->name('trainers.show');
-Route::middleware(['auth'])->post('trainers/{task}/comments', [TrainerCommentaryController::class, 'store'])
+Route::get('tasks', [TaskController::class, 'index'])->name('tasks.index');
+Route::get('tasks/{task}', [TaskController::class, 'show'])->name('tasks.show');
+Route::middleware(['auth'])->post('tasks/{task}/comments', [TaskCommentaryController::class, 'store'])
     ->middleware('throttle:10,1')
-    ->name('trainers.comments.store');
-Route::middleware(['auth'])->post('trainers/{task}/like', [TrainerLikeController::class, 'toggle'])
+    ->name('tasks.comments.store');
+Route::middleware(['auth'])->post('tasks/{task}/like', [TaskLikeController::class, 'toggle'])
     ->middleware('throttle:30,1')
-    ->name('trainers.like.toggle');
-Route::middleware(['auth'])->post('trainers/solutions/{solution}/comments', [SolutionCommentaryController::class, 'store'])
+    ->name('tasks.like.toggle');
+Route::middleware(['auth'])->post('tasks/solutions/{solution}/comments', [SolutionCommentaryController::class, 'store'])
     ->middleware('throttle:10,1')
-    ->name('trainers.solutions.comments.store');
-Route::middleware(['auth'])->post('trainers/solutions/{solution}/like', [SolutionLikeController::class, 'toggle'])
+    ->name('tasks.solutions.comments.store');
+Route::middleware(['auth'])->post('tasks/solutions/{solution}/like', [SolutionLikeController::class, 'toggle'])
     ->middleware('throttle:30,1')
-    ->name('trainers.solutions.like.toggle');
+    ->name('tasks.solutions.like.toggle');
 Route::middleware(['auth'])->group(function () {
-    Route::get('trainers/{task}/solve', [SolveController::class, 'show'])->name('trainers.solve');
-    Route::post('trainers/{task}/solve/submit', [SolveController::class, 'submit'])
+    Route::get('tasks/{task}/solve', [SolveController::class, 'show'])->name('tasks.solve');
+    Route::post('tasks/{task}/solve/submit', [SolveController::class, 'submit'])
         ->middleware('throttle:30,1')
-        ->name('trainers.solve.submit');
-    Route::post('trainers/{task}/solve/finish', [SolveController::class, 'finish'])
+        ->name('tasks.solve.submit');
+    Route::post('tasks/{task}/solve/finish', [SolveController::class, 'finish'])
         ->middleware('throttle:10,1')
-        ->name('trainers.solve.finish');
-    Route::post('trainers/{task}/solve/reset', [SolveController::class, 'reset'])
+        ->name('tasks.solve.finish');
+    Route::post('tasks/{task}/solve/reset', [SolveController::class, 'reset'])
         ->middleware('throttle:10,1')
-        ->name('trainers.solve.reset');
+        ->name('tasks.solve.reset');
 });
 
 Route::middleware(['auth'])->group(function () {
@@ -64,19 +64,19 @@ Route::middleware(['auth'])->group(function () {
     Route::redirect('dashboard', '/')->name('dashboard');
 
     Route::middleware('not.admin')->group(function () {
-        Route::get('trainer-applications', [TrainerApplicationController::class, 'index'])
-            ->name('trainer-applications.index');
-        Route::get('trainer-applications/create', [TrainerApplicationController::class, 'create'])
-            ->name('trainer-applications.create');
-        Route::post('trainer-applications', [TrainerApplicationController::class, 'store'])
-            ->name('trainer-applications.store');
+        Route::get('task-applications', [TaskApplicationController::class, 'index'])
+            ->name('task-applications.index');
+        Route::get('task-applications/create', [TaskApplicationController::class, 'create'])
+            ->name('task-applications.create');
+        Route::post('task-applications', [TaskApplicationController::class, 'store'])
+            ->name('task-applications.store');
     });
 
-    Route::middleware('moderate.trainers')->prefix('trainer-applications/moderation')->name('trainer-applications.moderation.')->group(function () {
-        Route::get('/', [TrainerApplicationModerationController::class, 'index'])->name('index');
-        Route::get('{task}', [TrainerApplicationModerationController::class, 'show'])->name('show');
-        Route::post('{task}/approve', [TrainerApplicationModerationController::class, 'approve'])->name('approve');
-        Route::post('{task}/reject', [TrainerApplicationModerationController::class, 'reject'])->name('reject');
+    Route::middleware('moderate.tasks')->prefix('task-applications/moderation')->name('task-applications.moderation.')->group(function () {
+        Route::get('/', [TaskApplicationModerationController::class, 'index'])->name('index');
+        Route::get('{task}', [TaskApplicationModerationController::class, 'show'])->name('show');
+        Route::post('{task}/approve', [TaskApplicationModerationController::class, 'approve'])->name('approve');
+        Route::post('{task}/reject', [TaskApplicationModerationController::class, 'reject'])->name('reject');
     });
 });
 

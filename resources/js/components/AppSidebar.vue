@@ -27,7 +27,7 @@ import {
 import { home } from '@/routes';
 import { index as news } from '@/routes/news';
 import { index as profile } from '@/routes/profile';
-import { index as trainers } from '@/routes/trainers';
+import { index as tasks } from '@/routes/tasks';
 import type { NavItem } from '@/types';
 
 const page = usePage();
@@ -46,7 +46,7 @@ const mainNavItems = computed<NavItem[]>(() => {
         },
         {
             title: 'Тренажёры',
-            href: trainers(),
+            href: tasks(),
             icon: ListTodo,
         },
         {

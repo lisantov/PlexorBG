@@ -24,7 +24,7 @@ class DashboardController extends Controller
     public function index(Request $request): Response
     {
         $tab = $request->string('tab')->toString();
-        if (! in_array($tab, ['news', 'trainers', 'applications', 'users'], true)) {
+        if (! in_array($tab, ['news', 'tasks', 'applications', 'users'], true)) {
             $tab = 'news';
         }
 
@@ -33,8 +33,8 @@ class DashboardController extends Controller
         $newsSearch = $request->string('news_search')->toString();
         $newsSort = $request->string('news_sort')->toString();
 
-        $trainerStatus = $request->string('trainer_status')->toString();
-        $trainerStatusFilter = $this->tasks->parseAdminStatusFilter($trainerStatus);
+        $taskStatus = $request->string('task_status')->toString();
+        $taskStatusFilter = $this->tasks->parseAdminStatusFilter($taskStatus);
 
         $userSearch = $request->string('user_search')->toString();
         $userSort = $request->string('user_sort')->toString();
@@ -47,9 +47,9 @@ class DashboardController extends Controller
             'news_search' => $newsSearch,
             'news_sort' => in_array($newsSort, ['latest', 'likes'], true) ? $newsSort : 'latest',
             'news' => $this->news->listForAdmin($newsStatusFilter, $newsSearch, $newsSort),
-            'trainer_status' => $trainerStatus === '' ? 'all' : $trainerStatus,
-            'trainers' => $this->tasks->listForAdmin($trainerStatusFilter),
-            'trainerApplications' => $this->tasks->listPendingApplicationsForAdmin(),
+            'task_status' => $taskStatus === '' ? 'all' : $taskStatus,
+            'tasks' => $this->tasks->listForAdmin($taskStatusFilter),
+            'taskApplications' => $this->tasks->listPendingApplicationsForAdmin(),
             'user_search' => $userSearch,
             'user_sort' => $userSort === 'login' ? 'login' : 'latest',
             'user_role' => $userRole === '' ? 'all' : $userRole,

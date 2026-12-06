@@ -16,13 +16,13 @@ class ProfileSolutionsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_my_solutions_page_lists_user_solutions_with_trainer_links(): void
+    public function test_my_solutions_page_lists_user_solutions_with_task_links(): void
     {
         $role = Role::factory()->create(['name' => 'User']);
         $user = User::factory()->create(['role_id' => $role->id]);
         $task = Task::query()->create([
             'user_id' => $user->id,
-            'title' => 'Sample trainer',
+            'title' => 'Sample task',
             'description' => 'Desc',
             'content' => 'Body',
             'reference_code' => '',
@@ -50,7 +50,7 @@ class ProfileSolutionsTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('profile/Solutions')
                 ->has('solutions', 1)
-                ->where('solutions.0.trainer_title', 'Sample trainer')
+                ->where('solutions.0.task_title', 'Sample task')
                 ->where('solutions.0.code', 'print(1)'));
     }
 }

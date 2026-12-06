@@ -38,7 +38,7 @@ class ArchiveContentTest extends TestCase
         $this->assertDatabaseHas('news', ['id' => $news->id]);
     }
 
-    public function test_admin_archives_trainer_instead_of_deleting_row(): void
+    public function test_admin_archives_task_instead_of_deleting_row(): void
     {
         $admin = User::factory()->create([
             'role_id' => Role::factory()->create(['name' => 'Admin'])->id,
@@ -46,7 +46,7 @@ class ArchiveContentTest extends TestCase
 
         $task = Task::query()->create([
             'user_id' => $admin->id,
-            'title' => 'Trainer',
+            'title' => 'Task',
             'description' => 'D',
             'content' => 'C',
             'reference_code' => '',
@@ -55,14 +55,14 @@ class ArchiveContentTest extends TestCase
         ]);
 
         $this->actingAs($admin)
-            ->delete(route('admin.trainers.destroy', $task))
-            ->assertRedirect(route('admin.index', ['tab' => 'trainers']));
+            ->delete(route('admin.tasks.destroy', $task))
+            ->assertRedirect(route('admin.index', ['tab' => 'tasks']));
 
         $task->refresh();
 
         $this->assertSame(TaskStatus::ARCHIVED, $task->status());
         $this->assertDatabaseHas('tasks', ['id' => $task->id]);
 
-        $this->get(route('trainers.show', $task))->assertNotFound();
+        $this->get(route('tasks.show', $task))->assertNotFound();
     }
 }

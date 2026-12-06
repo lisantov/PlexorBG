@@ -2,21 +2,21 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { Swords, Trophy, Users, MessageSquare, Sparkles } from '@lucide/vue';
 import NewsHighlightCard from '@/components/home/NewsHighlightCard.vue';
-import TopTrainersBoard from '@/components/home/TopTrainersBoard.vue';
+import TopTasksBoard from '@/components/home/TopTasksBoard.vue';
 import { Button } from '@/components/ui/button';
 import { register } from '@/routes';
 import { index as newsIndex } from '@/routes/news';
-import { index as trainersIndex } from '@/routes/trainers';
+import { index as tasksIndex } from '@/routes/tasks';
 import type {
     HomeNewsCard,
     HomeStats,
-    HomeTopTrainer,
-    TopTrainerPeriod,
+    HomeTopTask,
+    TopTaskPeriod,
 } from '@/types/home';
 
 type Props = {
     latest_news: HomeNewsCard[];
-    top_trainers: Record<TopTrainerPeriod, HomeTopTrainer[]>;
+    top_tasks: Record<TopTaskPeriod, HomeTopTask[]>;
     stats: HomeStats;
 };
 
@@ -95,7 +95,7 @@ const containerClass = 'mx-auto w-full max-w-[90rem] px-6 lg:px-10';
                         variant="outline"
                         class="h-12 border-2 px-8 text-base"
                     >
-                        <Link :href="trainersIndex()"
+                        <Link :href="tasksIndex()"
                             >Начать решать задачи</Link
                         >
                     </Button>
@@ -107,7 +107,7 @@ const containerClass = 'mx-auto w-full max-w-[90rem] px-6 lg:px-10';
                 <div
                     v-for="(value, key) in {
                         Участники: stats.users,
-                        Тренажёры: stats.trainers,
+                        Тренажёры: stats.tasks,
                         Решения: stats.solutions,
                         Обсуждения: stats.discussions,
                     }"
@@ -183,7 +183,7 @@ const containerClass = 'mx-auto w-full max-w-[90rem] px-6 lg:px-10';
                     тренажёры.
                 </p>
             </div>
-            <TopTrainersBoard :tops="top_trainers" />
+            <TopTasksBoard :tops="top_tasks" />
         </div>
     </section>
 
@@ -240,7 +240,7 @@ const containerClass = 'mx-auto w-full max-w-[90rem] px-6 lg:px-10';
                     variant="secondary"
                     class="h-12 px-8"
                 >
-                    <Link :href="trainersIndex()">К тренажёрам</Link>
+                    <Link :href="tasksIndex()">К тренажёрам</Link>
                 </Button>
             </div>
         </div>

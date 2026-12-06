@@ -7,7 +7,7 @@ use App\Enums\NewsStatus;
 use App\Actions\News\ArchiveNewsAction;
 use App\Actions\News\UpdateNewsAction;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Admin\StoreNewsRequest;
+use App\Http\Requests\Admin\NewsRequest;
 use App\Http\Requests\Admin\UpdateNewsRequest;
 use App\Models\News;
 use Illuminate\Http\RedirectResponse;
@@ -27,7 +27,7 @@ class NewsController extends Controller
     /**
      * Публикует новую новость.
      */
-    public function store(StoreNewsRequest $request, CreateNewsAction $createNews): RedirectResponse
+    public function store(NewsRequest $request, CreateNewsAction $createNews): RedirectResponse
     {
         $status = NewsStatus::tryFrom($request->string('status')->toString()) ?? NewsStatus::PUBLISHED;
 

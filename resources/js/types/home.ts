@@ -5,18 +5,18 @@ export type HomeNewsCard = {
     created_at: string | null;
 };
 
-export type HomeTopTrainer = {
+export type HomeTopTask = {
     id: string;
     title: string;
     description: string;
     likes_count: number;
 };
 
-export type TopTrainerPeriod = 'day' | 'week' | 'month';
+export type TopTaskPeriod = 'day' | 'week' | 'month';
 
 export type HomeStats = {
     users: string;
-    trainers: string;
+    tasks: string;
     solutions: string;
     discussions: string;
 };

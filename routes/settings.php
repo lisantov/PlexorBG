@@ -10,7 +10,6 @@ Route::middleware(['auth'])->group(function () {
 
     Route::redirect('settings/profile', '/settings')->name('profile.edit');
     Route::redirect('settings/security', '/settings')->name('security.edit');
-    Route::redirect('settings/appearance', '/settings')->name('appearance.edit');
 
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('settings/password', [SecurityController::class, 'update'])

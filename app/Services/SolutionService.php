@@ -30,8 +30,8 @@ class SolutionService
                 'id' => $solution->id,
                 'code' => $solution->code,
                 'created_at' => $solution->created_at?->toIso8601String(),
-                'trainer_id' => $solution->task_id,
-                'trainer_title' => $solution->task?->title,
+                'task_id' => $solution->task_id,
+                'task_title' => $solution->task?->title,
             ])
             ->all();
     }

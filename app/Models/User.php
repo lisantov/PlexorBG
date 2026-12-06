@@ -76,7 +76,7 @@ class User extends Authenticatable
     /**
      * Может ли пользователь рассматривать заявки на тренажёры.
      */
-    public function canModerateTrainerApplications(): bool
+    public function canModerateTaskApplications(): bool
     {
         return $this->isAdmin() || $this->isModerator();
     }

@@ -1,6 +1,6 @@
-import type { AdminTrainerApplicationListItem } from '@/types/trainer-application';
+import type { AdminTaskApplicationListItem } from '@/types/task-application';
 
-export type AdminTab = 'news' | 'trainers' | 'applications' | 'users';
+export type AdminTab = 'news' | 'tasks' | 'applications' | 'users';
 
 export type AdminNewsStatus = 'PUBLISHED' | 'DRAFT' | 'HIDDEN' | 'ARCHIVED';
 
@@ -16,21 +16,21 @@ export type AdminNewsStatusFilter = AdminNewsStatus | 'all';
 
 export type AdminNewsSort = 'latest' | 'likes';
 
-export type AdminTrainerStatus =
+export type AdminTaskStatus =
     | 'CREATED'
     | 'APPROVED'
     | 'REJECTED'
     | 'ARCHIVED';
 
-export type AdminTrainerListItem = {
+export type AdminTaskListItem = {
     id: string;
     title: string;
     description: string;
-    status: AdminTrainerStatus;
+    status: AdminTaskStatus;
     created_at: string | null;
 };
 
-export type AdminTrainerStatusFilter = AdminTrainerStatus | 'all';
+export type AdminTaskStatusFilter = AdminTaskStatus | 'all';
 
 export type AdminUserListItem = {
     id: string;
@@ -47,4 +47,4 @@ export type AdminUserBlockedFilter = 'all' | 'active' | 'blocked';
 
 export type AdminUserSort = 'latest' | 'login';
 
-export type { AdminTrainerApplicationListItem };
+export type { AdminTaskApplicationListItem };

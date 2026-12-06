@@ -14,7 +14,7 @@ class SolutionSortTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_trainer_solutions_can_be_sorted_by_likes(): void
+    public function test_task_solutions_can_be_sorted_by_likes(): void
     {
         $role = Role::factory()->create(['name' => 'User']);
         $author = User::factory()->create(['role_id' => $role->id]);
@@ -22,7 +22,7 @@ class SolutionSortTest extends TestCase
 
         $task = Task::query()->create([
             'user_id' => $author->id,
-            'title' => 'Trainer',
+            'title' => 'Task',
             'description' => 'D',
             'content' => 'C',
             'reference_code' => '',
@@ -35,7 +35,7 @@ class SolutionSortTest extends TestCase
 
         $newer->likes()->create(['user_id' => $liker->id]);
 
-        $this->get(route('trainers.show', [
+        $this->get(route('tasks.show', [
             'task' => $task,
             'tab' => 'solutions',
             'solution_sort' => 'likes',

@@ -36,7 +36,7 @@ class CreateTaskAction
         $value = $fields[$name] ?? null;
 
         if (! is_string($value)) {
-            throw new \InvalidArgumentException("Trainer field {$name} must be a string.");
+            throw new \InvalidArgumentException("Task field {$name} must be a string.");
         }
 
         return $value;

@@ -1,0 +1,3770 @@
+app/Enums/NewsStatus.php:
+<?php
+
+namespace App\Enums;
+
+enum NewsStatus: string
+{
+    case PUBLISHED = 'PUBLISHED';
+    case DRAFT = 'DRAFT';
+    case HIDDEN = 'HIDDEN';
+    case ARCHIVED = 'ARCHIVED';
+}
+
+app/Enums/SolutionSessionStatus.php:
+<?php
+
+namespace App\Enums;
+
+enum SolutionSessionStatus: string
+{
+    case IN_PROGRESS = 'IN_PROGRESS';
+    case CANCELLED = 'CANCELLED';
+    case FINISHED = 'FINISHED';
+}
+
+app/Enums/SolutionVerificationStatus.php:
+<?php
+
+namespace App\Enums;
+
+enum SolutionVerificationStatus: string
+{
+    case None = 'none';
+    case Pending = 'pending';
+    case Running = 'running';
+    case Passed = 'passed';
+    case Failed = 'failed';
+    case Error = 'error';
+}
+
+app/Enums/TaskStatus.php:
+<?php
+
+namespace App\Enums;
+
+enum TaskStatus: string
+{
+    case CREATED = 'CREATED';
+    case APPROVED = 'APPROVED';
+    case REJECTED = 'REJECTED';
+    case ARCHIVED = 'ARCHIVED';
+}
+
+app/Enums/TaskTestGenerationIntent.php:
+<?php
+
+namespace App\Enums;
+
+enum TaskTestGenerationIntent: string
+{
+    case Approve = 'approve';
+    case AdminPublish = 'admin_publish';
+    case Regenerate = 'regenerate';
+}
+
+app/Enums/TaskTestGenerationStatus.php:
+<?php
+
+namespace App\Enums;
+
+enum TaskTestGenerationStatus: string
+{
+    case None = 'none';
+    case Pending = 'pending';
+    case Succeeded = 'succeeded';
+    case Failed = 'failed';
+}
+
+app/Http/Controllers/Admin/DashboardController.php:
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Services\NewsService;
+use App\Services\TaskService;
+use App\Services\UserService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class DashboardController extends Controller
+{
+    public function __construct(
+        private readonly NewsService $news,
+        private readonly TaskService $tasks,
+        private readonly UserService $users,
+    ) {}
+
+    public function index(): RedirectResponse
+    {
+        return redirect()->route('admin.news.index');
+    }
+
+    public function news(Request $request): Response
+    {
+        $newsStatus = $request->string('news_status')->toString();
+        $newsStatusFilter = $this->news->parseAdminStatusFilter($newsStatus);
+        $newsSearch = $request->string('news_search')->toString();
+        $newsSort = $request->string('news_sort')->toString();
+
+        return Inertia::render('admin/news/Index', [
+            'news_status' => $newsStatus === '' ? 'all' : $newsStatus,
+            'news_search' => $newsSearch,
+            'news_sort' => in_array($newsSort, ['latest', 'likes'], true) ? $newsSort : 'latest',
+            'news' => $this->news->listForAdmin($newsStatusFilter, $newsSearch, $newsSort),
+        ]);
+    }
+
+    public function tasks(Request $request): Response
+    {
+        $taskStatus = $request->string('task_status')->toString();
+        $taskStatusFilter = $this->tasks->parseAdminStatusFilter($taskStatus);
+
+        return Inertia::render('admin/tasks/Index', [
+            'task_status' => $taskStatus === '' ? 'all' : $taskStatus,
+            'tasks' => $this->tasks->listForAdmin($taskStatusFilter),
+        ]);
+    }
+
+    public function applications(): Response
+    {
+        return Inertia::render('admin/applications/Index', [
+            'taskApplications' => $this->tasks->listPendingApplicationsForAdmin(),
+        ]);
+    }
+
+    public function users(Request $request): Response
+    {
+        $userSearch = $request->string('user_search')->toString();
+        $userSort = $request->string('user_sort')->toString();
+        $userRole = $request->string('user_role')->toString();
+        $userBlocked = $request->string('user_blocked')->toString();
+
+        return Inertia::render('admin/users/Index', [
+            'user_search' => $userSearch,
+            'user_sort' => $userSort === 'login' ? 'login' : 'latest',
+            'user_role' => $userRole === '' ? 'all' : $userRole,
+            'user_blocked' => $userBlocked === '' ? 'all' : $userBlocked,
+            'users' => $this->users->listForAdmin(
+                $userSearch,
+                $userSort,
+                $userRole,
+                $this->users->parseBlockedFilter($userBlocked),
+            ),
+        ]);
+    }
+}
+
+app/Http/Controllers/Admin/NewsController.php:
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Actions\News\ArchiveNewsAction;
+use App\Actions\News\CreateNewsAction;
+use App\Actions\News\UpdateNewsAction;
+use App\Enums\NewsStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\NewsRequest;
+use App\Http\Requests\Admin\UpdateNewsRequest;
+use App\Models\News;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class NewsController extends Controller
+{
+    public function create(): Response
+    {
+        return Inertia::render('admin/news/Create');
+    }
+
+    public function store(NewsRequest $request, CreateNewsAction $createNews): RedirectResponse
+    {
+        $status = NewsStatus::tryFrom($request->string('status')->toString()) ?? NewsStatus::PUBLISHED;
+
+        $createNews->execute(
+            $request->user(),
+            $request->string('title')->toString(),
+            $request->string('content')->toString(),
+            $request->file('image'),
+            $status,
+        );
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Новость опубликована.',
+        ]);
+
+        return to_route('admin.news.index');
+    }
+
+    public function edit(News $news): Response
+    {
+        return Inertia::render('admin/news/Edit', [
+            'news' => [
+                'id' => $news->id,
+                'title' => $news->title,
+                'content' => $news->content,
+                'image_url' => $news->imageUrl(),
+                'status' => $news->status()->value,
+            ],
+        ]);
+    }
+
+    public function update(UpdateNewsRequest $request, UpdateNewsAction $updateNews, News $news): RedirectResponse
+    {
+        $status = $request->filled('status')
+            ? NewsStatus::tryFrom($request->string('status')->toString())
+            : null;
+
+        $updateNews->execute(
+            $news,
+            $request->string('title')->toString(),
+            $request->string('content')->toString(),
+            $request->file('image'),
+            $request->boolean('remove_image'),
+            $status,
+        );
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Новость обновлена.',
+        ]);
+
+        return to_route('admin.news.index');
+    }
+
+    public function destroy(News $news, ArchiveNewsAction $archiveNews): RedirectResponse
+    {
+        $archiveNews->execute($news);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Новость архивирована.',
+        ]);
+
+        return to_route('admin.news.index');
+    }
+}
+
+app/Http/Controllers/Admin/TaskApplicationController.php:
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Actions\Task\ApproveTaskApplicationAction;
+use App\Actions\Task\RejectTaskApplicationAction;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ApproveTaskApplicationRequest;
+use App\Models\Task;
+use App\Services\TaskService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class TaskApplicationController extends Controller
+{
+    public function __construct(private readonly TaskService $tasks) {}
+
+    public function show(Request $request, Task $task): Response
+    {
+
+        $user = $request->user();
+        $this->tasks->ensureUserCanModerateApplication($task, $user);
+
+        $task->load('user:id,login,email');
+
+        return Inertia::render('admin/applications/tasks/Show', [
+            'application' => [
+                'id' => $task->id,
+                'title' => $task->title,
+                'description' => $task->description,
+                'content' => $task->content,
+                'reference_code' => $task->referenceBody(),
+                'function_parameters' => $task->functionParameters(),
+                'sample_input' => $task->sample_input,
+                'answer' => $task->answer,
+                'author_login' => $task->user?->login,
+                'author_email' => $task->user?->email,
+                'created_at' => $task->created_at?->toIso8601String(),
+                'test_generation_status' => $task->testGenerationStatus()->value,
+                'test_generation_error' => $task->test_generation_error,
+            ],
+            'applicationsListHref' => route('admin.applications.index'),
+        ]);
+    }
+
+    public function approve(
+        ApproveTaskApplicationRequest $request,
+        ApproveTaskApplicationAction $approve,
+        Task $task,
+    ): RedirectResponse {
+
+        $user = $request->user();
+        $this->tasks->ensureUserCanModerateApplication($task, $user);
+
+        $approve->execute($task, $request->validated());
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Запущена генерация автотестов. Тренажёр будет опубликован после успешной проверки эталона.',
+        ]);
+
+        return to_route('admin.applications.index');
+    }
+
+    public function reject(Request $request, RejectTaskApplicationAction $reject, Task $task): RedirectResponse
+    {
+
+        $user = $request->user();
+        $this->tasks->ensureUserCanModerateApplication($task, $user);
+
+        $reject->execute($task);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Заявка отклонена.',
+        ]);
+
+        return to_route('admin.applications.index');
+    }
+}
+
+app/Http/Controllers/Admin/TaskController.php:
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Actions\Task\ArchiveTaskAction;
+use App\Actions\Task\CreateTaskAction;
+use App\Actions\Task\UpdateTaskAction;
+use App\Enums\TaskStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\TaskRequest;
+use App\Http\Requests\Admin\UpdateTaskRequest;
+use App\Models\Task;
+use App\Services\TaskTestGenerationService;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class TaskController extends Controller
+{
+    public function __construct(private readonly TaskTestGenerationService $testGeneration) {}
+
+    public function create(): Response
+    {
+        return Inertia::render('admin/tasks/Create');
+    }
+
+    public function store(TaskRequest $request, CreateTaskAction $createTask): RedirectResponse
+    {
+        $task = $createTask->execute($request->user(), $request->validated(), TaskStatus::CREATED);
+        $this->testGeneration->scheduleAdminPublish($task);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Запущена генерация автотестов. Тренажёр появится в каталоге после успешной проверки эталона.',
+        ]);
+
+        return to_route('admin.tasks.index');
+    }
+
+    public function edit(Task $task): Response
+    {
+        return Inertia::render('admin/tasks/Edit', [
+            'task' => [
+                'id' => $task->id,
+                'title' => $task->title,
+                'description' => $task->description,
+                'content' => $task->content,
+                'reference_code' => $task->referenceBody(),
+                'function_parameters' => $task->functionParameters(),
+                'sample_input' => $task->sample_input,
+                'answer' => $task->answer,
+                'status' => $task->status()->value,
+                'automated_test_code' => $task->automated_test_code,
+                'test_generation_status' => $task->testGenerationStatus()->value,
+                'test_generation_error' => $task->test_generation_error,
+                'tests_generated_at' => $task->tests_generated_at?->toIso8601String(),
+            ],
+        ]);
+    }
+
+    public function update(UpdateTaskRequest $request, UpdateTaskAction $updateTask, Task $task): RedirectResponse
+    {
+        $data = [
+            'title' => $request->string('title')->toString(),
+            'description' => $request->string('description')->toString(),
+            'content' => $request->string('content')->toString(),
+            'reference_code' => $request->string('reference_code')->toString(),
+            'function_parameters' => $request->string('function_parameters')->toString(),
+            'sample_input' => $request->filled('sample_input')
+                ? $request->string('sample_input')->toString()
+                : null,
+            'answer' => $request->string('answer')->toString(),
+        ];
+
+        if ($request->filled('status')) {
+            $status = TaskStatus::tryFrom($request->string('status')->toString());
+            if ($status !== null) {
+                $data['status'] = $status;
+            }
+        }
+
+        $previousBody = $task->referenceBody();
+        $previousParameters = $task->functionParameters();
+        $wasApproved = $task->status() === TaskStatus::APPROVED;
+
+        $updateTask->execute($task, $data);
+
+        $task->refresh();
+
+        $referenceChanged = $task->referenceBody() !== $previousBody
+            || $task->functionParameters() !== $previousParameters;
+
+        if ($wasApproved && $referenceChanged) {
+            $this->testGeneration->scheduleRegeneration($task);
+        }
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Тренажёр обновлён.',
+        ]);
+
+        return to_route('admin.tasks.index');
+    }
+
+    public function destroy(Task $task, ArchiveTaskAction $archiveTask): RedirectResponse
+    {
+        $archiveTask->execute($task);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Тренажёр архивирован.',
+        ]);
+
+        return to_route('admin.tasks.index');
+    }
+}
+
+app/Http/Controllers/Admin/UserController.php:
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\UpdateUserRequest;
+use App\Models\Role;
+use App\Models\User;
+use App\Services\UserService;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class UserController extends Controller
+{
+    public function __construct(private readonly UserService $users) {}
+
+    public function edit(User $user): Response
+    {
+        $user->load('role:id,name');
+
+        $roles = Role::query()->orderBy('name')->get(['id', 'name']);
+
+        return Inertia::render('admin/users/Edit', [
+            'user' => [
+                'id' => $user->id,
+                'login' => $user->login,
+                'email' => $user->email,
+                'role_id' => $user->role_id,
+                'role_name' => $user->role?->name,
+                'is_blocked' => $user->is_blocked,
+                'created_at' => $user->created_at?->toIso8601String(),
+            ],
+            'roles' => $roles->map(fn (Role $role) => [
+                'id' => $role->id,
+                'name' => $role->name,
+            ])->all(),
+        ]);
+    }
+
+    public function update(UpdateUserRequest $request, User $user): RedirectResponse
+    {
+        $this->users->updateFromAdmin($user, $request->validated());
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Пользователь обновлён.',
+        ]);
+
+        return to_route('admin.users.index');
+    }
+}
+
+app/Http/Controllers/Auth/RegisteredUserController.php:
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\RegisterRequest;
+use App\Services\AuthService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class RegisteredUserController extends Controller
+{
+    public function __construct(private readonly AuthService $auth) {}
+
+    public function create(): Response
+    {
+        return Inertia::render('auth/Register');
+    }
+
+    public function store(RegisterRequest $request): RedirectResponse
+    {
+        $user = $this->auth->register(
+            $request->string('login')->toString(),
+            $request->string('email')->toString(),
+            $request->string('password')->toString(),
+        );
+
+        Auth::login($user);
+
+        $request->session()->regenerate();
+
+        return redirect()->route('home');
+    }
+}
+
+app/Http/Controllers/Auth/SessionController.php:
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\LoginRequest;
+use App\Services\AuthService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class SessionController extends Controller
+{
+    public function __construct(private readonly AuthService $auth) {}
+
+    public function create(): Response
+    {
+        return Inertia::render('auth/Login');
+    }
+
+    public function store(LoginRequest $request): RedirectResponse
+    {
+        $this->auth->login(
+            $request,
+            $request->string('identifier')->toString(),
+            $request->string('password')->toString(),
+            $request->boolean('remember'),
+        );
+
+        $request->session()->regenerate();
+
+        return redirect()->intended(route('home'));
+    }
+
+    public function destroy(Request $request): RedirectResponse
+    {
+        $this->auth->logout($request);
+
+        return redirect()->route('home');
+    }
+}
+
+app/Http/Controllers/Commentary/LikeController.php:
+<?php
+
+namespace App\Http\Controllers\Commentary;
+
+use App\Http\Controllers\Controller;
+use App\Models\Commentary;
+use App\Services\LikeService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+class LikeController extends Controller
+{
+    public function __construct(private readonly LikeService $likes) {}
+
+    public function toggle(Request $request, Commentary $commentary): RedirectResponse
+    {
+        $this->likes->toggle($commentary, $request->user());
+
+        return back();
+    }
+}
+
+app/Http/Controllers/Controller.php:
+<?php
+
+namespace App\Http\Controllers;
+
+abstract class Controller {}
+
+app/Http/Controllers/HomeController.php:
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Services\NewsService;
+use App\Services\TaskService;
+use Illuminate\Support\Carbon;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class HomeController extends Controller
+{
+    public function __construct(
+        private readonly NewsService $news,
+        private readonly TaskService $tasks,
+    ) {}
+
+    public function index(): Response
+    {
+        return Inertia::render('Home', [
+            'latest_news' => $this->news->latestForHome(),
+            'top_tasks' => [
+                'day' => $this->tasks->topTasksSince(Carbon::now()->subDay()),
+                'week' => $this->tasks->topTasksSince(Carbon::now()->subWeek()),
+                'month' => $this->tasks->topTasksSince(Carbon::now()->subMonth()),
+            ],
+            'stats' => [
+                'users' => '1 200+',
+                'tasks' => '80+',
+                'solutions' => '15 000+',
+                'discussions' => '3 400+',
+            ],
+        ]);
+    }
+}
+
+app/Http/Controllers/News/CommentaryController.php:
+<?php
+
+namespace App\Http\Controllers\News;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\CommentaryRequest;
+use App\Models\News;
+use App\Services\CommentaryService;
+use Illuminate\Http\RedirectResponse;
+
+class CommentaryController extends Controller
+{
+    public function __construct(private readonly CommentaryService $comments) {}
+
+    public function store(CommentaryRequest $request, News $news): RedirectResponse
+    {
+        $this->comments->store(
+            $news,
+            $request->user(),
+            $request->string('content')->toString(),
+            $request->filled('parent_id') ? $request->string('parent_id')->toString() : null,
+        );
+
+        return to_route('news.show', $news);
+    }
+}
+
+app/Http/Controllers/News/LikeController.php:
+<?php
+
+namespace App\Http\Controllers\News;
+
+use App\Http\Controllers\Controller;
+use App\Models\News;
+use App\Services\LikeService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+class LikeController extends Controller
+{
+    public function __construct(private readonly LikeService $likes) {}
+
+    public function toggle(Request $request, News $news): RedirectResponse
+    {
+        $this->likes->toggle($news, $request->user());
+
+        return back();
+    }
+}
+
+app/Http/Controllers/NewsController.php:
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\News;
+use App\Services\CommentaryService;
+use App\Services\NewsService;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class NewsController extends Controller
+{
+    public function __construct(
+        private readonly NewsService $news,
+        private readonly CommentaryService $comments,
+    ) {}
+
+    public function index(Request $request): Response
+    {
+        $sort = $request->string('sort')->toString();
+        $search = $request->string('search')->toString();
+
+        return Inertia::render('news/Index', $this->news->listForIndex($sort, $search, $request->user()));
+    }
+
+    public function show(Request $request, News $news): Response
+    {
+        $this->news->ensurePubliclyVisible($news, $request->user());
+
+        return Inertia::render('news/Show', $this->news->showPayload($news, $request->user(), $this->comments));
+    }
+}
+
+app/Http/Controllers/Settings/AccountController.php:
+<?php
+
+namespace App\Http\Controllers\Settings;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rules\Password;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class AccountController extends Controller
+{
+    public function show(Request $request): Response
+    {
+        return Inertia::render('settings/Account', [
+            'passwordRules' => Password::defaults()->toPasswordRulesString(),
+        ]);
+    }
+}
+
+app/Http/Controllers/Settings/ProfileController.php:
+<?php
+
+namespace App\Http\Controllers\Settings;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Services\UserService;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+
+class ProfileController extends Controller
+{
+    public function __construct(private readonly UserService $users) {}
+
+    public function update(ProfileUpdateRequest $request): RedirectResponse
+    {
+        $this->users->updateProfile($request->user(), $request->validated());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
+
+        return to_route('settings.index');
+    }
+}
+
+app/Http/Controllers/Settings/SecurityController.php:
+<?php
+
+namespace App\Http\Controllers\Settings;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Settings\PasswordUpdateRequest;
+use App\Services\UserService;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+
+class SecurityController extends Controller
+{
+    public function __construct(private readonly UserService $users) {}
+
+    public function update(PasswordUpdateRequest $request): RedirectResponse
+    {
+        $this->users->updatePassword($request->user(), $request->password);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
+
+        return to_route('settings.index');
+    }
+}
+
+app/Http/Controllers/TaskApplicationController.php:
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Actions\Task\CreateTaskAction;
+use App\Enums\TaskStatus;
+use App\Http\Requests\Tasks\TaskApplicationRequest;
+use App\Services\TaskService;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class TaskApplicationController extends Controller
+{
+    public function __construct(private readonly TaskService $tasks) {}
+
+    public function index(): Response
+    {
+        return Inertia::render('tasks/applications/Index', [
+            'applications' => $this->tasks->userApplications(request()->user()),
+        ]);
+    }
+
+    public function create(): Response
+    {
+        return Inertia::render('tasks/applications/Create');
+    }
+
+    public function store(
+        TaskApplicationRequest $request,
+        CreateTaskAction $createTask,
+    ): RedirectResponse {
+        $createTask->execute($request->user(), $request->validated(), TaskStatus::CREATED);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Заявка отправлена. Мы рассмотрим её в ближайшее время.',
+        ]);
+
+        return to_route('task-applications.index');
+    }
+}
+
+app/Http/Controllers/TaskApplicationModerationController.php:
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Actions\Task\ApproveTaskApplicationAction;
+use App\Actions\Task\RejectTaskApplicationAction;
+use App\Http\Requests\Admin\ApproveTaskApplicationRequest;
+use App\Models\Task;
+use App\Models\User;
+use App\Services\TaskService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class TaskApplicationModerationController extends Controller
+{
+    public function __construct(private readonly TaskService $tasks) {}
+
+    public function index(Request $request): Response
+    {
+        $user = $request->user();
+        if ($user === null || ! $user->canModerateTaskApplications()) {
+            abort(403);
+        }
+
+        $applications = $user->isAdmin()
+            ? $this->tasks->listPendingApplicationsForAdmin()
+            : $this->tasks->listPendingApplicationsForModerator($user);
+
+        return Inertia::render('tasks/applications/ModerationIndex', [
+            'applications' => $applications,
+        ]);
+    }
+
+    public function show(Request $request, Task $task): Response
+    {
+
+        $user = $request->user();
+        $this->tasks->ensureUserCanModerateApplication($task, $user);
+
+        $task->load('user:id,login,email');
+
+        return Inertia::render('admin/applications/tasks/Show', [
+            'application' => $this->applicationPayload($task),
+            'applicationsListHref' => $this->applicationsListHref($user),
+            'useModerationRoutes' => ! $user->isAdmin(),
+        ]);
+    }
+
+    public function approve(
+        ApproveTaskApplicationRequest $request,
+        ApproveTaskApplicationAction $approve,
+        Task $task,
+    ): RedirectResponse {
+        $user = $request->user();
+        $this->tasks->ensureUserCanModerateApplication($task, $user);
+
+        $approve->execute($task, $request->validated());
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Запущена генерация автотестов. Тренажёр будет опубликован после успешной проверки эталона.',
+        ]);
+
+        return redirect($this->applicationsListHref($user));
+    }
+
+    public function reject(Request $request, RejectTaskApplicationAction $reject, Task $task): RedirectResponse
+    {
+
+        $user = $request->user();
+        $this->tasks->ensureUserCanModerateApplication($task, $user);
+
+        $reject->execute($task);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Заявка отклонена.',
+        ]);
+
+        return redirect($this->applicationsListHref($user));
+    }
+
+    private function applicationPayload(Task $task): array
+    {
+        return [
+            'id' => $task->id,
+            'title' => $task->title,
+            'description' => $task->description,
+            'content' => $task->content,
+            'reference_code' => $task->referenceBody(),
+            'function_parameters' => $task->functionParameters(),
+            'sample_input' => $task->sample_input,
+            'answer' => $task->answer,
+            'author_login' => $task->user?->login,
+            'author_email' => $task->user?->email,
+            'created_at' => $task->created_at?->toIso8601String(),
+            'test_generation_status' => $task->testGenerationStatus()->value,
+            'test_generation_error' => $task->test_generation_error,
+        ];
+    }
+
+    private function applicationsListHref(User $user): string
+    {
+        if ($user->isAdmin()) {
+            return route('admin.applications.index');
+        }
+
+        return route('task-applications.moderation.index');
+    }
+}
+
+app/Http/Controllers/TaskController.php:
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Task;
+use App\Services\CommentaryService;
+use App\Services\TaskService;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class TaskController extends Controller
+{
+    public function __construct(
+        private readonly TaskService $tasks,
+        private readonly CommentaryService $comments,
+    ) {}
+
+    public function index(Request $request): Response
+    {
+        $sort = $request->string('sort')->toString();
+        $search = $request->string('search')->toString();
+
+        return Inertia::render('tasks/Index', $this->tasks->listApprovedForIndex(
+            $sort,
+            $search,
+            $request->user()
+        ));
+    }
+
+    public function show(Request $request, Task $task): Response
+    {
+        $tab = $request->string('tab')->toString();
+        $solutionSort = $request->string('solution_sort')->toString();
+
+        return Inertia::render('tasks/Show', $this->tasks->showApprovedPayload(
+            $task,
+            $request->user(),
+            $tab,
+            $solutionSort,
+            $this->comments
+        ));
+    }
+}
+
+app/Http/Controllers/Tasks/CommentaryController.php:
+<?php
+
+namespace App\Http\Controllers\Tasks;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\CommentaryRequest;
+use App\Models\Task;
+use App\Services\CommentaryService;
+use App\Services\LikeService;
+use Illuminate\Http\RedirectResponse;
+
+class CommentaryController extends Controller
+{
+    public function __construct(
+        private readonly CommentaryService $comments,
+        private readonly LikeService $likes,
+    ) {}
+
+    public function store(CommentaryRequest $request, Task $task): RedirectResponse
+    {
+        $this->likes->ensureTaskIsApproved($task);
+
+        $this->comments->store(
+            $task,
+            $request->user(),
+            $request->string('content')->toString(),
+            $request->filled('parent_id') ? $request->string('parent_id')->toString() : null,
+        );
+
+        return to_route('tasks.show', [
+            'task' => $task,
+            'tab' => 'comments',
+        ]);
+    }
+}
+
+app/Http/Controllers/Tasks/LikeController.php:
+<?php
+
+namespace App\Http\Controllers\Tasks;
+
+use App\Http\Controllers\Controller;
+use App\Models\Task;
+use App\Services\LikeService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+class LikeController extends Controller
+{
+    public function __construct(private readonly LikeService $likes) {}
+
+    public function toggle(Request $request, Task $task): RedirectResponse
+    {
+        $this->likes->ensureTaskIsApproved($task);
+        $this->likes->toggle($task, $request->user());
+
+        return back();
+    }
+}
+
+app/Http/Controllers/Tasks/SolutionCommentaryController.php:
+<?php
+
+namespace App\Http\Controllers\Tasks;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\CommentaryRequest;
+use App\Models\Solution;
+use App\Services\CommentaryService;
+use App\Services\LikeService;
+use Illuminate\Http\RedirectResponse;
+
+class SolutionCommentaryController extends Controller
+{
+    public function __construct(
+        private readonly CommentaryService $comments,
+        private readonly LikeService $likes,
+    ) {}
+
+    public function store(CommentaryRequest $request, Solution $solution): RedirectResponse
+    {
+        $this->likes->ensureSolutionIsPublic($solution);
+
+        $this->comments->store(
+            $solution,
+            $request->user(),
+            $request->string('content')->toString(),
+            $request->filled('parent_id') ? $request->string('parent_id')->toString() : null,
+        );
+
+        return back();
+    }
+}
+
+app/Http/Controllers/Tasks/SolutionLikeController.php:
+<?php
+
+namespace App\Http\Controllers\Tasks;
+
+use App\Http\Controllers\Controller;
+use App\Models\Solution;
+use App\Services\LikeService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+class SolutionLikeController extends Controller
+{
+    public function __construct(private readonly LikeService $likes) {}
+
+    public function toggle(Request $request, Solution $solution): RedirectResponse
+    {
+        $this->likes->ensureSolutionIsPublic($solution);
+        $this->likes->toggle($solution, $request->user());
+
+        return back();
+    }
+}
+
+app/Http/Controllers/Tasks/SolveController.php:
+<?php
+
+namespace App\Http\Controllers\Tasks;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Tasks\FinishSolutionSessionRequest;
+use App\Http\Requests\Tasks\StoreSolutionCodeRequest;
+use App\Models\Task;
+use App\Models\User;
+use App\Services\SolutionService;
+use App\Services\TaskService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class SolveController extends Controller
+{
+    public function __construct(
+        private readonly SolutionService $solutions,
+        private readonly TaskService $tasks,
+    ) {}
+
+    public function show(Task $task): Response|RedirectResponse
+    {
+        $user = request()->user();
+        abort_if($user === null, 403);
+
+        if ($redirect = $this->redirectAfterPublication($user, $task)) {
+            return $redirect;
+        }
+
+        $session = $this->solutions->findOrCreateSession($user, $task);
+
+        return Inertia::render('tasks/Solve', [
+            'task' => $this->tasks->solveTaskPayload($task),
+            'session' => $this->solutions->sessionPayloadForEditor($session),
+        ]);
+    }
+
+    public function poll(Task $task): JsonResponse
+    {
+        $user = request()->user();
+        abort_if($user === null, 403);
+
+        if ($this->solutions->takePublicationCelebration($user, $task)) {
+            return response()->json([
+                'redirect' => route('tasks.show', [
+                    'task' => $task,
+                    'tab' => 'solutions',
+                ]),
+                'toast' => [
+                    'type' => 'success',
+                    'message' => 'Решение прошло все тесты и опубликовано.',
+                ],
+            ]);
+        }
+
+        $session = $this->solutions->optionalActiveSession($user, $task);
+
+        return response()->json([
+            'session' => $session !== null
+                ? $this->solutions->sessionPayloadForEditor($session)
+                : null,
+        ]);
+    }
+
+    public function submit(StoreSolutionCodeRequest $request, Task $task): RedirectResponse
+    {
+        $this->solutions->submit(
+            $request->user(),
+            $task,
+            $request->string('code')->toString(),
+        );
+
+        Inertia::flash('toast', [
+            'type' => 'info',
+            'message' => 'Проверка решения…',
+        ]);
+
+        return to_route('tasks.solve', $task);
+    }
+
+    public function finish(FinishSolutionSessionRequest $request, Task $task): RedirectResponse
+    {
+        $code = $request->filled('code') ? $request->string('code')->toString() : null;
+        $this->solutions->finish($request->user(), $task, $code);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Сессия завершена.',
+        ]);
+
+        return to_route('tasks.show', $task);
+    }
+
+    public function reset(Task $task): RedirectResponse
+    {
+        $user = request()->user();
+        abort_if($user === null, 403);
+
+        $this->solutions->reset($user, $task);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Код в редакторе сброшен.',
+        ]);
+
+        return back();
+    }
+
+    private function redirectAfterPublication(User $user, Task $task): ?RedirectResponse
+    {
+        if (! $this->solutions->takePublicationCelebration($user, $task)) {
+            return null;
+        }
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Решение прошло все тесты и опубликовано.',
+        ]);
+
+        return to_route('tasks.show', [
+            'task' => $task,
+            'tab' => 'solutions',
+        ]);
+    }
+}
+
+app/Http/Controllers/UserSolutionsController.php:
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Services\SolutionService;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class UserSolutionsController extends Controller
+{
+    public function __construct(private readonly SolutionService $solutions) {}
+
+    public function index(Request $request): Response
+    {
+        return Inertia::render('profile/Solutions', [
+            'solutions' => $this->solutions->listForProfile($request->user()),
+        ]);
+    }
+}
+
+app/Http/Middleware/EnsureUserCanModerateTaskApplications.php:
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
+
+class EnsureUserCanModerateTaskApplications
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = $request->user();
+
+        if ($user === null || ! $user->canModerateTaskApplications()) {
+            if ($request->expectsJson()) {
+                abort(403);
+            }
+
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => 'Нет доступа к модерации заявок.',
+            ]);
+
+            return redirect()->route('home');
+        }
+
+        return $next($request);
+    }
+}
+
+app/Http/Middleware/EnsureUserIsAdmin.php:
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
+
+class EnsureUserIsAdmin
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = $request->user();
+
+        if ($user === null || ! $user->isAdmin()) {
+            if ($request->expectsJson()) {
+                abort(403);
+            }
+
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => 'Нет доступа к админ-панели.',
+            ]);
+
+            return redirect()->route('home');
+        }
+
+        return $next($request);
+    }
+}
+
+app/Http/Middleware/EnsureUserIsNotAdmin.php:
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class EnsureUserIsNotAdmin
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = $request->user();
+
+        if ($user !== null && $user->isAdmin()) {
+            abort(403);
+        }
+
+        return $next($request);
+    }
+}
+
+app/Http/Middleware/EnsureUserIsNotBlocked.php:
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
+
+class EnsureUserIsNotBlocked
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = $request->user();
+
+        if ($user !== null && $user->is_blocked) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->withErrors([
+                'identifier' => 'Учётная запись заблокирована.',
+            ]);
+        }
+
+        return $next($request);
+    }
+}
+
+app/Jobs/GenerateTaskTestsJob.php:
+<?php
+
+namespace App\Jobs;
+
+use App\Enums\TaskTestGenerationIntent;
+use App\Models\Task;
+use App\Services\TaskTestAiGenerator;
+use App\Services\TaskTestGenerationService;
+use App\Services\TaskTestRunner;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
+
+class GenerateTaskTestsJob implements ShouldQueue
+{
+    use Queueable;
+
+    public int $tries = 3;
+
+    public int $timeout = 120;
+
+    public function __construct(
+        public string $taskId,
+        public TaskTestGenerationIntent $intent,
+    ) {}
+
+    public function middleware(): array
+    {
+        return [
+            new WithoutOverlapping($this->taskId)->expireAfter(180),
+        ];
+    }
+
+    public function tags(): array
+    {
+        return ['task-tests', 'task:'.$this->taskId];
+    }
+
+    public function handle(
+        TaskTestGenerationService $generation,
+        TaskTestAiGenerator $ai,
+        TaskTestRunner $runner,
+    ): void {
+        $task = Task::query()->find($this->taskId);
+
+        if ($task === null) {
+            return;
+        }
+
+        $generation->process($task, $this->intent, $ai, $runner);
+    }
+}
+
+app/Jobs/VerifySolutionJob.php:
+<?php
+
+namespace App\Jobs;
+
+use App\Enums\SolutionSessionStatus;
+use App\Enums\SolutionVerificationStatus;
+use App\Models\SolutionSession;
+use App\Services\SolutionService;
+use App\Services\SolutionVerificationService;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Illuminate\Support\Facades\Log;
+
+class VerifySolutionJob implements ShouldQueue
+{
+    use Queueable;
+
+    public int $tries = 2;
+
+    public int $timeout = 120;
+
+    public function __construct(
+        public string $sessionId,
+        public string $overlapKey,
+    ) {}
+
+    public function middleware(): array
+    {
+        return [
+            new WithoutOverlapping($this->overlapKey)->expireAfter(180),
+        ];
+    }
+
+    public function tags(): array
+    {
+        return ['solution-verify', 'session:'.$this->sessionId];
+    }
+
+    public function handle(
+        SolutionVerificationService $verification,
+        SolutionService $solutions,
+    ): void {
+        $session = SolutionSession::query()
+            ->with('task')
+            ->find($this->sessionId);
+
+        if ($session === null) {
+            return;
+        }
+
+        if ($session->status() !== SolutionSessionStatus::IN_PROGRESS) {
+            return;
+        }
+
+        $session->update(['verification_status' => SolutionVerificationStatus::Running]);
+
+        $result = $verification->verify($session->task, $session->payload);
+
+        $solutions->applyVerificationResult($session, $result);
+
+        Log::info('VerifySolutionJob finished', [
+            'session_id' => $this->sessionId,
+            'task_id' => $session->task_id,
+            'passed' => $result->passed,
+            'runner_error' => $result->isRunnerError,
+            'test_count' => count($result->tests),
+            'summary' => $result->summary,
+        ]);
+    }
+}
+
+app/Services/AuthService.php:
+<?php
+
+namespace App\Services;
+
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Auth\Events\Lockout;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class AuthService
+{
+    private const int MaxLoginAttempts = 5;
+
+    public function login(Request $request, string $identifier, string $password, bool $remember = false): void
+    {
+        $this->ensureIsNotRateLimited($request, $identifier);
+
+        $field = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'login';
+
+        if (! Auth::attempt([$field => $identifier, 'password' => $password], $remember)) {
+            RateLimiter::hit($this->throttleKey($request, $identifier));
+
+            throw ValidationException::withMessages([
+                'identifier' => trans('auth.failed'),
+            ]);
+        }
+
+        $user = Auth::user();
+        if ($user?->is_blocked) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'identifier' => 'Учётная запись заблокирована.',
+            ]);
+        }
+
+        RateLimiter::clear($this->throttleKey($request, $identifier));
+    }
+
+    public function register(string $login, string $email, string $password): User
+    {
+        $role = Role::query()->firstOrCreate(['name' => 'User']);
+
+        return User::query()->create([
+            'role_id' => $role->id,
+            'login' => $login,
+            'email' => $email,
+            'password_hash' => $password,
+        ]);
+    }
+
+    public function logout(Request $request): void
+    {
+        Auth::logout();
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+    }
+
+    private function ensureIsNotRateLimited(Request $request, string $identifier): void
+    {
+        $key = $this->throttleKey($request, $identifier);
+
+        if (! RateLimiter::tooManyAttempts($key, self::MaxLoginAttempts)) {
+            return;
+        }
+
+        event(new Lockout($request));
+
+        $seconds = RateLimiter::availableIn($key);
+
+        throw ValidationException::withMessages([
+            'identifier' => trans('auth.throttle', [
+                'seconds' => $seconds,
+                'minutes' => (int) ceil($seconds / 60),
+            ]),
+        ]);
+    }
+
+    private function throttleKey(Request $request, string $identifier): string
+    {
+        return Str::transliterate(Str::lower($identifier).'|'.$request->ip());
+    }
+}
+
+app/Services/CommentaryService.php:
+<?php
+
+namespace App\Services;
+
+use App\Models\Commentary;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
+
+class CommentaryService
+{
+    public function store(Model $commentable, User $user, string $content, ?string $parentId = null): Commentary
+    {
+        return $commentable->comments()->create([
+            'user_id' => $user->id,
+            'content' => $content,
+            'parent_id' => $parentId,
+        ]);
+    }
+
+    public function flatFor(Model $commentable, ?User $user = null): Collection
+    {
+        return Commentary::query()
+            ->whereMorphedTo('commentable', $commentable)
+            ->with('user:id,login')
+            ->withLikeMeta($user)
+            ->orderBy('created_at')
+            ->get();
+    }
+
+    public function treeFor(Model $commentable, ?User $user = null): array
+    {
+        return Commentary::toTree($this->flatFor($commentable, $user));
+    }
+}
+
+app/Services/Contracts/SolutionVerificationRunner.php:
+<?php
+
+namespace App\Services\Contracts;
+
+use App\Models\Task;
+use App\Services\SolutionVerificationResult;
+
+interface SolutionVerificationRunner
+{
+    public function verify(Task $task, string $solutionBody): SolutionVerificationResult;
+}
+
+app/Services/IsolatedDockerVitestRunner.php:
+<?php
+
+namespace App\Services;
+
+use App\Models\Task;
+use App\Services\Contracts\SolutionVerificationRunner;
+use App\Support\TaskSolutionCode;
+use Illuminate\Support\Facades\File;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
+use Symfony\Component\Process\Process;
+use Throwable;
+
+class IsolatedDockerVitestRunner implements SolutionVerificationRunner
+{
+    public function verify(Task $task, string $solutionBody): SolutionVerificationResult
+    {
+        $testCode = trim((string) $task->automated_test_code);
+
+        if ($testCode === '') {
+            return SolutionVerificationResult::error('Автотесты для тренажёра не готовы.');
+        }
+
+        $module = TaskSolutionCode::assemble($task->functionParameters(), $solutionBody);
+        $sandbox = null;
+
+        try {
+            $sandbox = TaskTestSandbox::create($module, $testCode);
+
+            $docker = (string) config('task_tests.isolated_runner.docker_binary');
+            $image = (string) config('task_tests.isolated_runner.image');
+            $timeout = (int) config('task_tests.isolated_runner.process_timeout');
+
+            $mountSource = TaskTestSandbox::dockerBindMountPath($sandbox);
+
+            $command = [
+                $docker, 'run', '--rm',
+                '--network', 'none',
+                '--memory', (string) config('task_tests.isolated_runner.memory'),
+                '--cpus', (string) config('task_tests.isolated_runner.cpus'),
+                '--pids-limit', (string) config('task_tests.isolated_runner.pids_limit'),
+                '-v', $mountSource.':/work',
+                '-w', '/work',
+                '--entrypoint', '',
+                $image,
+                'sh', '-c',
+                'vitest run solution.test.ts --config /opt/runner/vitest-isolated.config.mjs '
+                .'--reporter=json --outputFile=/work/results.json '
+                .'> /work/vitest.stdout 2> /work/vitest.stderr; '
+                .'ec=$?; echo "$ec" > /work/vitest.exit; '
+                .'chmod -R a+rwX /work 2>/dev/null || true; '
+                .'exit 0',
+            ];
+
+            $process = new Process($command, base_path(), null, null, $timeout);
+            $process->run();
+
+            $artifacts = self::collectRunArtifacts($sandbox, $mountSource, $process);
+
+            $parsed = VitestJsonReportParser::parse(
+                $artifacts['json'],
+                $artifacts['log'] ?? '',
+            );
+
+            return SolutionVerificationResult::fromParsed($parsed, $artifacts['log']);
+        } catch (ProcessTimedOutException) {
+            return SolutionVerificationResult::error('Превышено время ожидания изолированного прогона.');
+        } catch (Throwable $exception) {
+            return SolutionVerificationResult::error($exception->getMessage());
+        } finally {
+            if ($sandbox !== null) {
+                TaskTestSandbox::delete($sandbox);
+            }
+        }
+    }
+
+    private static function collectRunArtifacts(string $sandbox, string $mountSource, Process $process): array
+    {
+        $stdout = self::readSandboxFile($sandbox.'/vitest.stdout');
+        $stderr = self::readSandboxFile($sandbox.'/vitest.stderr');
+        $exitCode = self::readSandboxFile($sandbox.'/vitest.exit');
+        $json = self::readSandboxFile($sandbox.'/results.json');
+        $dockerLog = trim($process->getErrorOutput()."\n".$process->getOutput());
+
+        $logParts = [];
+
+        if ($exitCode !== null && $exitCode !== '') {
+            $logParts[] = 'Код выхода Vitest: '.$exitCode;
+        }
+
+        if ($stderr !== null && trim($stderr) !== '') {
+            $logParts[] = 'Вывод Vitest (stderr):'."\n".(self::trimProcessLog($stderr, '') ?? $stderr);
+        }
+
+        if ($stdout !== null && trim($stdout) !== '') {
+            $trimmed = self::trimProcessLog('', $stdout);
+            if ($trimmed !== null) {
+                $logParts[] = "Вывод Vitest (stdout):\n".$trimmed;
+            }
+        }
+
+        if ($dockerLog !== '') {
+            $logParts[] = "Docker:\n".$dockerLog;
+        }
+
+        if ($json === null || trim($json) === '') {
+            $logParts[] = 'Файл results.json не найден или пуст после прогона.';
+            $logParts[] = 'Путь sandbox на хосте: '.$mountSource;
+            $logParts[] = 'Проверьте TASK_TEST_HOST_PROJECT_ROOT и образ plexor-task-test-runner.';
+        }
+
+        $log = trim(implode("\n\n", $logParts));
+
+        return [
+            'json' => $json !== null && trim($json) !== '' ? $json : null,
+            'log' => $log !== '' ? $log : null,
+        ];
+    }
+
+    private static function readSandboxFile(string $path): ?string
+    {
+        if (! File::exists($path)) {
+            return null;
+        }
+
+        return File::get($path);
+    }
+
+    private static function trimProcessLog(?string $stderr, ?string $stdout): ?string
+    {
+        $lines = [];
+
+        foreach (array_filter([$stderr ?? '', $stdout ?? ''], static fn (string $chunk): bool => $chunk !== '') as $chunk) {
+            foreach (explode("\n", $chunk) as $line) {
+                $line = trim($line);
+
+                if ($line === '' || str_contains($line, 'JSON report written to')) {
+                    continue;
+                }
+
+                if (str_starts_with($line, '{') && str_ends_with($line, '}')) {
+                    continue;
+                }
+
+                $lines[] = $line;
+            }
+        }
+
+        $text = trim(implode("\n", $lines));
+
+        return $text !== '' ? $text : null;
+    }
+}
+
+app/Services/LikeService.php:
+<?php
+
+namespace App\Services;
+
+use App\Enums\TaskStatus;
+use App\Models\Solution;
+use App\Models\Task;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+
+class LikeService
+{
+    public function toggle(Model $likeable, User $user): void
+    {
+        $existing = $likeable->likes()->where('user_id', $user->id)->first();
+
+        if ($existing) {
+            $existing->delete();
+
+            return;
+        }
+
+        $likeable->likes()->create(['user_id' => $user->id]);
+    }
+
+    public function ensureTaskIsApproved(Task $task): void
+    {
+        if ($task->status() !== TaskStatus::APPROVED) {
+            abort(404);
+        }
+    }
+
+    public function ensureSolutionIsPublic(Solution $solution): void
+    {
+        $solution->loadMissing('task');
+        $this->ensureTaskIsApproved($solution->task);
+    }
+}
+
+app/Services/LocalVitestSolutionRunner.php:
+<?php
+
+namespace App\Services;
+
+use App\Models\Task;
+use App\Services\Contracts\SolutionVerificationRunner;
+use App\Support\TaskSolutionCode;
+use Illuminate\Support\Facades\File;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
+use Symfony\Component\Process\Process;
+use Throwable;
+
+class LocalVitestSolutionRunner implements SolutionVerificationRunner
+{
+    public function verify(Task $task, string $solutionBody): SolutionVerificationResult
+    {
+        $testCode = trim((string) $task->automated_test_code);
+
+        if ($testCode === '') {
+            return SolutionVerificationResult::error('Автотесты для тренажёра не готовы.');
+        }
+
+        $module = TaskSolutionCode::assemble($task->functionParameters(), $solutionBody);
+        $sandbox = null;
+
+        try {
+            $sandbox = TaskTestSandbox::create($module, $testCode);
+            File::put($sandbox.'/vitest.config.ts', TaskTestSandbox::localVitestConfig());
+
+            $timeout = (int) config('task_tests.runner.process_timeout');
+            $npx = (string) config('task_tests.runner.npx_binary');
+            $resultsPath = $sandbox.'/results.json';
+
+            $process = new Process(
+                [
+                    $npx, 'vitest', 'run',
+                    '--config', $sandbox.'/vitest.config.ts',
+                    '--root', $sandbox,
+                    '--reporter=json',
+                    '--outputFile', $resultsPath,
+                ],
+                base_path(),
+                null,
+                null,
+                $timeout,
+            );
+
+            $process->run();
+
+            $raw = trim($process->getErrorOutput()."\n".$process->getOutput());
+            $json = File::exists($resultsPath) ? File::get($resultsPath) : null;
+
+            $parsed = VitestJsonReportParser::parse($json, $raw);
+
+            return SolutionVerificationResult::fromParsed($parsed, $raw !== '' ? $raw : null);
+        } catch (ProcessTimedOutException) {
+            return SolutionVerificationResult::error('Превышено время ожидания прогона Vitest.');
+        } catch (Throwable $exception) {
+            return SolutionVerificationResult::error($exception->getMessage());
+        } finally {
+            if ($sandbox !== null) {
+                TaskTestSandbox::delete($sandbox);
+            }
+        }
+    }
+}
+
+app/Services/NewsService.php:
+<?php
+
+namespace App\Services;
+
+use App\Enums\NewsStatus;
+use App\Models\Commentary;
+use App\Models\News;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+
+class NewsService
+{
+    public function latestForHome(int $limit = 3): array
+    {
+        return $this->publishedQuery()
+            ->latest()
+            ->limit($limit)
+            ->get()
+            ->map(fn (News $news) => $this->homeCard($news))
+            ->all();
+    }
+
+    public function listForIndex(string $sort, string $search, ?User $user): array
+    {
+        $sort = $this->normalizeSort($sort);
+        $search = $this->normalizeSearch($search);
+
+        $query = $this->publishedQuery()
+            ->with('author:id,login')
+            ->withCount('comments')
+            ->withLikeMeta($user);
+
+        $query->whereTitleContains($search);
+
+        if ($sort === 'likes') {
+            $query->orderByDesc('likes_count')->latest();
+        } else {
+            $query->latest();
+        }
+
+        $items = $query->get()->map(fn (News $news) => $this->indexCard($news));
+
+        return [
+            'items' => $items->values()->all(),
+            'sort' => $sort,
+            'search' => $search,
+        ];
+    }
+
+    public function showPayload(News $news, ?User $user, CommentaryService $comments): array
+    {
+        $news->load('author:id,login');
+        $news->loadCount('likes');
+
+        if ($user) {
+            $news->setAttribute(
+                'liked_by_user',
+                $news->likes()->where('user_id', $user->id)->exists()
+            );
+        }
+
+        $flat = $comments->flatFor($news, $user);
+
+        return [
+            'news' => $this->detailCard($news),
+            'comments' => Commentary::toTree($flat),
+            'comments_count' => $flat->count(),
+        ];
+    }
+
+    public function listForAdmin(?NewsStatus $status, string $search, string $sort): array
+    {
+        $search = $this->normalizeSearch($search);
+        $sort = $this->normalizeSort($sort);
+
+        $query = News::query()
+            ->with('author:id,login')
+            ->withCount('likes');
+
+        if ($status !== null) {
+            $query->where('status', $status);
+        }
+
+        $query->whereTitleContains($search);
+
+        if ($sort === 'likes') {
+            $query->orderByDesc('likes_count')->latest();
+        } else {
+            $query->latest();
+        }
+
+        return $query
+            ->get()
+            ->map(fn (News $item) => [
+                'id' => $item->id,
+                'title' => $item->title,
+                'author' => $item->author?->login,
+                'status' => $item->status()->value,
+                'created_at' => $item->created_at?->toIso8601String(),
+            ])
+            ->all();
+    }
+
+    public function parseAdminStatusFilter(string $value): ?NewsStatus
+    {
+        if ($value === '' || $value === 'all') {
+            return null;
+        }
+
+        return NewsStatus::tryFrom($value);
+    }
+
+    public function ensurePubliclyVisible(News $news, ?User $user): void
+    {
+        if ($news->status() === NewsStatus::PUBLISHED) {
+            return;
+        }
+
+        if ($user?->isAdmin()) {
+            return;
+        }
+
+        abort(404);
+    }
+
+    public function storeImage(UploadedFile $file): string
+    {
+        $path = $file->store('news', 'public');
+
+        if ($path === false) {
+            throw new \RuntimeException('Unable to store news image.');
+        }
+
+        return $path;
+    }
+
+    public function deleteImage(?string $path): void
+    {
+        if ($path && Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
+        }
+    }
+
+    public function normalizeSort(string $sort): string
+    {
+        if (! in_array($sort, ['latest', 'likes'], true)) {
+            return 'latest';
+        }
+
+        return $sort;
+    }
+
+    public function normalizeSearch(string $search): string
+    {
+        $search = trim($search);
+
+        if (strlen($search) > 100) {
+            $search = mb_substr($search, 0, 100);
+        }
+
+        return $search;
+    }
+
+    private function publishedQuery()
+    {
+        return News::query()->where('status', NewsStatus::PUBLISHED);
+    }
+
+    private function homeCard(News $news): array
+    {
+        return [
+            'id' => $news->id,
+            'title' => $news->title,
+            'image_url' => $news->imageUrl(),
+            'created_at' => $news->created_at?->toIso8601String(),
+        ];
+    }
+
+    private function indexCard(News $news): array
+    {
+        return [
+            'id' => $news->id,
+            'title' => $news->title,
+            'content' => $news->content,
+            'image_url' => $news->imageUrl(),
+            'author' => $news->author?->login,
+            'created_at' => $news->created_at?->toIso8601String(),
+            'comments_count' => $news->comments_count,
+            ...$news->likeProps(),
+        ];
+    }
+
+    private function detailCard(News $news): array
+    {
+        return [
+            'id' => $news->id,
+            'title' => $news->title,
+            'content' => $news->content,
+            'image_url' => $news->imageUrl(),
+            'author' => $news->author?->login,
+            'created_at' => $news->created_at?->toIso8601String(),
+            ...$news->likeProps(),
+        ];
+    }
+}
+
+app/Services/SolutionService.php:
+<?php
+
+namespace App\Services;
+
+use App\Enums\SolutionSessionStatus;
+use App\Enums\SolutionVerificationStatus;
+use App\Enums\TaskStatus;
+use App\Enums\TaskTestGenerationStatus;
+use App\Jobs\VerifySolutionJob;
+use App\Models\Solution;
+use App\Models\SolutionSession;
+use App\Models\Task;
+use App\Models\User;
+use App\Support\TaskSolutionCode;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class SolutionService
+{
+    public function listForProfile(User $user): array
+    {
+        return Solution::query()
+            ->where('user_id', $user->id)
+            ->with('task:id,title')
+            ->latest()
+            ->get()
+            ->map(fn (Solution $solution) => [
+                'id' => $solution->id,
+                'code' => $solution->code,
+                'created_at' => $solution->created_at?->toIso8601String(),
+                'task_id' => $solution->task_id,
+                'task_title' => $solution->task?->title,
+            ])
+            ->all();
+    }
+
+    public function findOrCreateSession(User $user, Task $task): SolutionSession
+    {
+        $this->ensureSolvable($task);
+
+        $existing = $this->activeSessionQuery($user, $task)->first();
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        return SolutionSession::query()->create([
+            'user_id' => $user->id,
+            'task_id' => $task->id,
+            'status' => SolutionSessionStatus::IN_PROGRESS,
+            'payload' => '',
+            'verification_status' => SolutionVerificationStatus::None,
+        ]);
+    }
+
+    public function submit(User $user, Task $task, string $code): void
+    {
+        $this->ensureSolvable($task);
+
+        [$body] = $this->normalizeSolutionCode($task, $code);
+
+        $session = $this->activeSessionFor($user, $task);
+        $this->ensureNotVerifying($session);
+
+        $session->update([
+            'payload' => $body,
+            'verification_status' => SolutionVerificationStatus::Pending,
+            'verification_report' => null,
+            'verification_checked_at' => null,
+        ]);
+
+        VerifySolutionJob::dispatch($session->id, $user->id.':'.$task->id);
+    }
+
+    public function applyVerificationResult(SolutionSession $session, SolutionVerificationResult $result): void
+    {
+        $session->refresh();
+
+        if ($session->status() !== SolutionSessionStatus::IN_PROGRESS) {
+            return;
+        }
+
+        $session->loadMissing('task');
+
+        if ($result->passed) {
+            $assembled = TaskSolutionCode::assemble(
+                $session->task->functionParameters(),
+                $session->payload,
+            );
+
+            DB::transaction(function () use ($session, $assembled): void {
+                Solution::query()->create([
+                    'user_id' => $session->user_id,
+                    'task_id' => $session->task_id,
+                    'session_id' => $session->id,
+                    'code' => $assembled,
+                ]);
+
+                $session->update([
+                    'status' => SolutionSessionStatus::FINISHED,
+                    'verification_status' => SolutionVerificationStatus::Passed,
+                    'verification_report' => null,
+                    'verification_checked_at' => now(),
+                ]);
+            });
+
+            $this->rememberPublicationRedirect($session->user_id, $session->task_id);
+
+            return;
+        }
+
+        $verificationStatus = $result->isRunnerError
+            ? SolutionVerificationStatus::Error
+            : SolutionVerificationStatus::Failed;
+
+        $session->update([
+            'verification_status' => $verificationStatus,
+            'verification_report' => $result->toReportArray(),
+            'verification_checked_at' => now(),
+        ]);
+    }
+
+    public function finish(User $user, Task $task, ?string $code): void
+    {
+        $this->ensureSolvable($task);
+
+        $session = $this->activeSessionFor($user, $task);
+        $this->ensureNotVerifying($session);
+
+        $updates = ['status' => SolutionSessionStatus::FINISHED];
+        if ($code !== null) {
+            [$body] = $this->normalizeSolutionCode($task, $code);
+            $updates['payload'] = $body;
+        }
+
+        $session->update($updates);
+    }
+
+    public function reset(User $user, Task $task): void
+    {
+        $this->ensureSolvable($task);
+
+        $session = $this->activeSessionFor($user, $task);
+        $this->ensureNotVerifying($session);
+
+        $session->update([
+            'payload' => '',
+            'verification_status' => SolutionVerificationStatus::None,
+            'verification_report' => null,
+            'verification_checked_at' => null,
+        ]);
+    }
+
+    private function normalizeSolutionCode(Task $task, string $code): array
+    {
+        $parameters = $task->functionParameters();
+        $body = TaskSolutionCode::normalizeBody($code, $parameters);
+        TaskSolutionCode::ensureBodyOnly($body, 'code');
+
+        return [
+            $body,
+            TaskSolutionCode::assemble($parameters, $body),
+        ];
+    }
+
+    private function ensureSolvable(Task $task): void
+    {
+        if ($task->status() !== TaskStatus::APPROVED) {
+            throw (new ModelNotFoundException)->setModel(Task::class, $task->getKey());
+        }
+
+        if ($task->testGenerationStatus() !== TaskTestGenerationStatus::Succeeded) {
+            throw (new ModelNotFoundException)->setModel(Task::class, $task->getKey());
+        }
+
+        if (trim((string) $task->automated_test_code) === '') {
+            throw (new ModelNotFoundException)->setModel(Task::class, $task->getKey());
+        }
+    }
+
+    private function ensureNotVerifying(SolutionSession $session): void
+    {
+        $status = $session->verificationStatus();
+
+        if ($status === SolutionVerificationStatus::Pending || $status === SolutionVerificationStatus::Running) {
+            throw ValidationException::withMessages([
+                'code' => 'Сейчас выполняется проверка решения. Подождите завершения.',
+            ]);
+        }
+    }
+
+    public function takePublicationCelebration(User $user, Task $task): bool
+    {
+        $key = $this->publicationRedirectCacheKey($user->id, $task->id);
+
+        if (Cache::pull($key) === true) {
+            return true;
+        }
+
+        if (! $this->hasRecentSuccessfulPublication($user, $task)) {
+            return false;
+        }
+
+        return Cache::add(
+            'solution-publish-seen:'.$user->id.':'.$task->id,
+            true,
+            now()->addHour(),
+        );
+    }
+
+    public function optionalActiveSession(User $user, Task $task): ?SolutionSession
+    {
+        return $this->activeSessionQuery($user, $task)->first();
+    }
+
+    private function hasRecentSuccessfulPublication(User $user, Task $task): bool
+    {
+        return SolutionSession::query()
+            ->where('user_id', $user->id)
+            ->where('task_id', $task->id)
+            ->where('status', SolutionSessionStatus::FINISHED)
+            ->where('verification_status', SolutionVerificationStatus::Passed)
+            ->where('verification_checked_at', '>=', now()->subMinutes(5))
+            ->whereHas('solutions', fn ($query) => $query->where('user_id', $user->id))
+            ->exists();
+    }
+
+    private function rememberPublicationRedirect(string $userId, string $taskId): void
+    {
+        Cache::put(
+            $this->publicationRedirectCacheKey($userId, $taskId),
+            true,
+            now()->addMinutes(3),
+        );
+    }
+
+    private function publicationRedirectCacheKey(string $userId, string $taskId): string
+    {
+        return 'solution-published:'.$userId.':'.$taskId;
+    }
+
+    public function sessionPayloadForEditor(SolutionSession $session): array
+    {
+        return [
+            'id' => $session->id,
+            'code' => $session->payload,
+            'status' => $session->status()->value,
+            'verification_status' => $session->verificationStatus()->value,
+            'verification_report' => $session->verification_report,
+            'verification_checked_at' => $session->verification_checked_at?->toIso8601String(),
+        ];
+    }
+
+    private function activeSessionFor(User $user, Task $task): SolutionSession
+    {
+        return $this->activeSessionQuery($user, $task)->firstOrFail();
+    }
+
+    private function activeSessionQuery(User $user, Task $task): Builder
+    {
+        return SolutionSession::query()
+            ->where('task_id', $task->id)
+            ->where('user_id', $user->id)
+            ->where('status', SolutionSessionStatus::IN_PROGRESS);
+    }
+}
+
+app/Services/SolutionVerificationResult.php:
+<?php
+
+namespace App\Services;
+
+readonly class SolutionVerificationResult
+{
+    public function __construct(
+        public bool $passed,
+        public array $tests,
+        public ?string $summary,
+        public ?string $rawLog,
+        public bool $isRunnerError = false,
+    ) {}
+
+    public function toReportArray(): array
+    {
+        return [
+            'passed' => $this->passed,
+            'summary' => $this->summary,
+            'tests' => $this->tests,
+            'raw_log' => $this->rawLog,
+        ];
+    }
+
+    public static function fromParsed(array $parsed, ?string $rawLog): self
+    {
+        $summary = isset($parsed['summary']) ? (string) $parsed['summary'] : null;
+        $tests = is_array($parsed['tests'] ?? null) ? $parsed['tests'] : [];
+
+        $genericSummaries = [
+            'Прогон тестов завершился с ошибкой.',
+            'Не удалось получить отчёт Vitest — см. блок «Подробности запуска».',
+        ];
+
+        if (
+            ($summary === null || in_array($summary, $genericSummaries, true))
+            && $rawLog !== null
+            && trim($rawLog) !== ''
+        ) {
+            $line = strtok($rawLog, "\n") ?: $rawLog;
+            $summary = strlen($line) > 400 ? substr($line, 0, 400).'…' : $line;
+        }
+
+        return new self(
+            (bool) ($parsed['passed'] ?? false),
+            $tests,
+            $summary,
+            $rawLog !== null && strlen($rawLog) > 8000 ? substr($rawLog, 0, 8000).'…' : $rawLog,
+        );
+    }
+
+    public static function error(string $message): self
+    {
+        return new self(false, [], $message, $message, isRunnerError: true);
+    }
+}
+
+app/Services/SolutionVerificationService.php:
+<?php
+
+namespace App\Services;
+
+use App\Models\Task;
+use Illuminate\Support\Facades\Log;
+use Symfony\Component\Process\Process;
+
+class SolutionVerificationService
+{
+    public function __construct(
+        private readonly LocalVitestSolutionRunner $localRunner,
+        private readonly IsolatedDockerVitestRunner $isolatedRunner,
+    ) {}
+
+    public function verify(Task $task, string $solutionBody): SolutionVerificationResult
+    {
+        $driver = (string) config('task_tests.solution_runner', 'local');
+
+        if ($driver === 'isolated' && ! $this->isolatedRunnerIsAvailable()) {
+            if (app()->isProduction()) {
+                return SolutionVerificationResult::error(
+                    'Изолированный прогон недоступен: Docker не найден. Запустите очередь в сервисе queue (с docker.sock) или задайте TASK_SOLUTION_RUNNER=local только для отладки.',
+                );
+            }
+
+            Log::warning('TASK_SOLUTION_RUNNER=isolated, но Docker недоступен — прогон решения через локальный Vitest.');
+
+            return $this->localRunner->verify($task, $solutionBody);
+        }
+
+        if ($driver === 'isolated') {
+            return $this->isolatedRunner->verify($task, $solutionBody);
+        }
+
+        return $this->localRunner->verify($task, $solutionBody);
+    }
+
+    private function isolatedRunnerIsAvailable(): bool
+    {
+        static $available = null;
+
+        if ($available !== null) {
+            return $available;
+        }
+
+        $docker = (string) config('task_tests.isolated_runner.docker_binary', 'docker');
+        $process = new Process([$docker, 'version']);
+        $process->run();
+
+        $available = $process->isSuccessful();
+
+        return $available;
+    }
+}
+
+app/Services/TaskService.php:
+<?php
+
+namespace App\Services;
+
+use App\Enums\TaskStatus;
+use App\Models\Commentary;
+use App\Models\Solution;
+use App\Models\Task;
+use App\Models\User;
+use App\Support\TaskSolutionCode;
+use Illuminate\Support\Carbon;
+
+class TaskService
+{
+    public function topTasksSince(Carbon $since): array
+    {
+        return array_values(Task::query()
+            ->with('user:id,login')
+            ->where('status', TaskStatus::APPROVED)
+            ->withCount([
+                'likes as period_likes_count' => fn ($query) => $query->where(
+                    'created_at',
+                    '>=',
+                    $since
+                ),
+            ])
+            ->orderByDesc('period_likes_count')
+            ->latest()
+            ->limit(3)
+            ->get()
+            ->map(fn (Task $task) => [
+                'id' => $task->id,
+                'title' => $task->title,
+                'description' => $task->description,
+                'likes_count' => (int) $task->getAttribute('period_likes_count'),
+            ])
+            ->all());
+    }
+
+    public function listApprovedForIndex(string $sort, string $search, ?User $user): array
+    {
+        $sort = $this->normalizeSort($sort);
+        $search = $this->normalizeSearch($search);
+
+        $query = Task::query()
+            ->where('status', TaskStatus::APPROVED)
+            ->withCount('comments')
+            ->withLikeMeta($user);
+
+        $query->whereTitleContains($search);
+
+        if ($sort === 'likes') {
+            $query->orderByDesc('likes_count')->latest();
+        } else {
+            $query->latest();
+        }
+
+        $items = $query->get()->map(fn (Task $task) => [
+            'id' => $task->id,
+            'title' => $task->title,
+            'description' => $task->description,
+            'created_at' => $task->created_at?->toIso8601String(),
+            'comments_count' => $task->comments_count,
+            ...$task->likeProps(),
+        ]);
+
+        return [
+            'items' => $items->values()->all(),
+            'sort' => $sort,
+            'search' => $search,
+        ];
+    }
+
+    public function showApprovedPayload(
+        Task $task,
+        ?User $user,
+        string $tab,
+        string $solutionSort,
+        CommentaryService $comments,
+    ): array {
+        if ($task->status() !== TaskStatus::APPROVED) {
+            abort(404);
+        }
+
+        if (! in_array($tab, ['task', 'solutions', 'comments'], true)) {
+            $tab = 'task';
+        }
+
+        $solutionSort = $this->normalizeSort($solutionSort);
+
+        $task->loadCount('likes');
+
+        if ($user) {
+            $task->setAttribute(
+                'liked_by_user',
+                $task->likes()->where('user_id', $user->id)->exists()
+            );
+        }
+
+        $flatTaskComments = $comments->flatFor($task, $user);
+
+        $solutionsQuery = Solution::query()
+            ->where('task_id', $task->id)
+            ->with('user:id,login')
+            ->withCount('comments')
+            ->withLikeMeta($user);
+
+        if ($solutionSort === 'likes') {
+            $solutionsQuery->orderByDesc('likes_count')->latest();
+        } else {
+            $solutionsQuery->latest();
+        }
+
+        $solutions = $solutionsQuery->get();
+
+        $commentsBySolution = Commentary::query()
+            ->where('commentable_type', Solution::class)
+            ->whereIn('commentable_id', $solutions->pluck('id'))
+            ->with('user:id,login')
+            ->withLikeMeta($user)
+            ->orderBy('created_at')
+            ->get()
+            ->groupBy('commentable_id');
+
+        $solutionsPayload = $solutions->map(function (Solution $solution) use ($commentsBySolution) {
+            $flat = $commentsBySolution->get($solution->id, collect());
+
+            return [
+                'id' => $solution->id,
+                'author' => $solution->user?->login,
+                'code' => $solution->code,
+                'created_at' => $solution->created_at?->toIso8601String(),
+                'comments' => Commentary::toTree($flat),
+                'comments_count' => $flat->count(),
+                ...$solution->likeProps(),
+            ];
+        });
+
+        return [
+            'tab' => $tab,
+            'solution_sort' => $solutionSort,
+            'task' => [
+                'id' => $task->id,
+                'title' => $task->title,
+                'description' => $task->description,
+                'content' => $task->content,
+                'function_parameters' => $task->functionParameters(),
+                'sample_input' => $task->sample_input,
+                'sample_output' => $task->answer,
+                'created_at' => $task->created_at?->toIso8601String(),
+                ...$task->likeProps(),
+            ],
+            'solutions' => $solutionsPayload->values()->all(),
+            'solutions_count' => $solutionsPayload->count(),
+            'comments' => Commentary::toTree($flatTaskComments),
+            'comments_count' => $flatTaskComments->count(),
+        ];
+    }
+
+    public function userApplications(User $user): array
+    {
+        return Task::query()
+            ->where('user_id', $user->id)
+            ->whereIn('status', [
+                TaskStatus::CREATED,
+                TaskStatus::APPROVED,
+                TaskStatus::REJECTED,
+                TaskStatus::ARCHIVED,
+            ])
+            ->latest()
+            ->get()
+            ->map(fn (Task $task) => [
+                'id' => $task->id,
+                'title' => $task->title,
+                'description' => $task->description,
+                'status' => $task->status()->value,
+                'created_at' => $task->created_at?->toIso8601String(),
+            ])
+            ->all();
+    }
+
+    public function listForAdmin(?TaskStatus $status = null): array
+    {
+        $query = Task::query()->latest();
+
+        if ($status !== null) {
+            $query->where('status', $status);
+        }
+
+        return $query
+            ->get()
+            ->map(fn (Task $item) => [
+                'id' => $item->id,
+                'title' => $item->title,
+                'description' => $item->description,
+                'status' => $item->status()->value,
+                'created_at' => $item->created_at?->toIso8601String(),
+            ])
+            ->all();
+    }
+
+    public function parseAdminStatusFilter(string $value): ?TaskStatus
+    {
+        if ($value === '' || $value === 'all') {
+            return null;
+        }
+
+        return TaskStatus::tryFrom($value);
+    }
+
+    public function listPendingApplicationsForAdmin(): array
+    {
+        return $this->mapPendingApplicationList(
+            Task::query()
+                ->where('status', TaskStatus::CREATED)
+        );
+    }
+
+    public function listPendingApplicationsForModerator(User $moderator): array
+    {
+        return $this->mapPendingApplicationList(
+            Task::query()
+                ->where('status', TaskStatus::CREATED)
+                ->where('user_id', '!=', $moderator->id)
+                ->whereHas('user.role', fn ($query) => $query->where('name', '!=', 'Admin'))
+        );
+    }
+
+    public function ensureUserCanModerateApplication(Task $task, User $user): void
+    {
+        $this->ensurePendingApplication($task);
+
+        if (! $user->canModerateTaskApplications()) {
+            abort(403);
+        }
+
+        if ($user->isModerator() && ! $user->isAdmin() && $task->user_id === $user->id) {
+            abort(404);
+        }
+    }
+
+    private function mapPendingApplicationList($query): array
+    {
+        return $query
+            ->with('user:id,login')
+            ->latest()
+            ->get()
+            ->map(fn (Task $item) => [
+                'id' => $item->id,
+                'title' => $item->title,
+                'description' => $item->description,
+                'author' => $item->user?->login,
+                'created_at' => $item->created_at?->toIso8601String(),
+                'test_generation_status' => $item->testGenerationStatus()->value,
+                'test_generation_error' => $item->test_generation_error,
+            ])
+            ->all();
+    }
+
+    public function ensurePendingApplication(Task $task): void
+    {
+        if ($task->status() !== TaskStatus::CREATED) {
+            abort(404);
+        }
+    }
+
+    public function solveTaskPayload(Task $task): array
+    {
+        $parameters = $task->functionParameters();
+
+        return [
+            'id' => $task->id,
+            'title' => $task->title,
+            'description' => $task->description,
+            'content' => $task->content,
+            'function_parameters' => $parameters,
+            'sample_input' => $task->sample_input,
+            'sample_output' => $task->answer,
+            'signature_open' => TaskSolutionCode::openingLine($parameters),
+            'signature_close' => TaskSolutionCode::closingLine(),
+        ];
+    }
+
+    private function normalizeSort(string $sort): string
+    {
+        if (! in_array($sort, ['latest', 'likes'], true)) {
+            return 'latest';
+        }
+
+        return $sort;
+    }
+
+    private function normalizeSearch(string $search): string
+    {
+        $search = trim($search);
+
+        if (strlen($search) > 100) {
+            $search = mb_substr($search, 0, 100);
+        }
+
+        return $search;
+    }
+}
+
+app/Services/TaskTestAiGenerator.php:
+<?php
+
+namespace App\Services;
+
+use App\Models\Task;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+class TaskTestAiGenerator
+{
+    public function generateForTask(Task $task): string
+    {
+        $apiKey = config('task_tests.xai.api_key');
+
+        if (! is_string($apiKey) || $apiKey === '') {
+            throw new RuntimeException('XAI_API_KEY не задан.');
+        }
+
+        $response = Http::baseUrl((string) config('task_tests.xai.base_url'))
+            ->withToken($apiKey)
+            ->timeout((int) config('task_tests.xai.timeout'))
+            ->post('/chat/completions', [
+                'model' => (string) config('task_tests.xai.model'),
+                'messages' => [
+                    ['role' => 'system', 'content' => $this->systemPrompt()],
+                    ['role' => 'user', 'content' => $this->userPrompt($task)],
+                ],
+                'temperature' => 0.2,
+            ]);
+
+        if (! $response->successful()) {
+            throw new RuntimeException('xAI API error: '.$response->body());
+        }
+
+        $content = $response->json('choices.0.message.content');
+
+        if (! is_string($content) || trim($content) === '') {
+            throw new RuntimeException('xAI вернул пустой ответ.');
+        }
+
+        $code = $this->extractCode($content);
+        $this->validateGeneratedCode($code);
+
+        return $code;
+    }
+
+    private function systemPrompt(): string
+    {
+        return <<<'TXT'
+You write Vitest unit tests for JavaScript training tasks.
+Output only the TypeScript test file body (no markdown fences, no explanation).
+Requirements:
+- Use vitest: describe, it, expect
+- import { solve } from './solution.mjs';
+- solve is an ES module named export; call it with inputs matching the task
+- 5 to 15 test cases including edge cases
+- No network, DOM, fs, or child_process
+- No external npm imports beyond vitest and the solution module
+TXT;
+    }
+
+    private function userPrompt(Task $task): string
+    {
+        return sprintf(
+            "Title: %s\nDescription: %s\nProblem statement:\n%s\n\nFunction parameters: solve(%s)\nSample input: %s\nSample output: %s\n\nReference module (assembled):\n%s",
+            $task->title,
+            $task->description,
+            $task->content,
+            $task->functionParameters(),
+            $task->sample_input ?? '—',
+            $task->answer,
+            $task->assembledReferenceCode(),
+        );
+    }
+
+    private function extractCode(string $content): string
+    {
+        if (preg_match('/```(?:typescript|ts)?\s*([\s\S]*?)```/i', $content, $matches)) {
+            return trim($matches[1]);
+        }
+
+        return trim($content);
+    }
+
+    private function validateGeneratedCode(string $code): void
+    {
+        if (strlen($code) > (int) config('task_tests.runner.max_test_code_length')) {
+            throw new RuntimeException('Сгенерированный код автотестов слишком длинный.');
+        }
+
+        if (! Str::contains($code, 'describe(') || ! Str::contains($code, './solution.mjs')) {
+            throw new RuntimeException('Ответ ИИ не похож на файл Vitest.');
+        }
+    }
+}
+
+app/Services/TaskTestGenerationService.php:
+<?php
+
+namespace App\Services;
+
+use App\Enums\TaskStatus;
+use App\Enums\TaskTestGenerationIntent;
+use App\Enums\TaskTestGenerationStatus;
+use App\Jobs\GenerateTaskTestsJob;
+use App\Models\Task;
+use App\Support\TaskFieldSanitizer;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+use Throwable;
+
+class TaskTestGenerationService
+{
+    public function scheduleForApproval(Task $task, array $edits): void
+    {
+        $this->ensurePendingApplication($task);
+
+        if ($task->isTestGenerationPending()) {
+            throw ValidationException::withMessages([
+                'application' => 'Генерация автотестов уже выполняется.',
+            ]);
+        }
+
+        $this->applyOptionalEdits($task, $edits);
+        $reference = $task->referenceBody();
+
+        if ($reference === '') {
+            throw ValidationException::withMessages([
+                'reference_code' => 'Для одобрения нужен непустой эталонный код (JS/TS).',
+            ]);
+        }
+
+        $this->markPending($task);
+        GenerateTaskTestsJob::dispatch($task->id, TaskTestGenerationIntent::Approve);
+    }
+
+    public function scheduleAdminPublish(Task $task): void
+    {
+        $reference = $task->referenceBody();
+
+        if ($reference === '') {
+            throw ValidationException::withMessages([
+                'reference_code' => 'Для публикации нужен эталонный код (JS/TS).',
+            ]);
+        }
+
+        if ($task->status() !== TaskStatus::CREATED) {
+            throw new InvalidArgumentException('Admin publish expects CREATED task.');
+        }
+
+        $this->markPending($task);
+        GenerateTaskTestsJob::dispatch($task->id, TaskTestGenerationIntent::AdminPublish);
+    }
+
+    public function scheduleRegeneration(Task $task): void
+    {
+        if ($task->status() !== TaskStatus::APPROVED) {
+            return;
+        }
+
+        if ($task->isTestGenerationPending()) {
+            throw ValidationException::withMessages([
+                'reference_code' => 'Дождитесь завершения текущей генерации автотестов.',
+            ]);
+        }
+
+        $reference = $task->referenceBody();
+
+        if ($reference === '') {
+            throw ValidationException::withMessages([
+                'reference_code' => 'Эталонный код не может быть пустым.',
+            ]);
+        }
+
+        $this->markPending($task);
+        GenerateTaskTestsJob::dispatch($task->id, TaskTestGenerationIntent::Regenerate);
+    }
+
+    public function process(
+        Task $task,
+        TaskTestGenerationIntent $intent,
+        TaskTestAiGenerator $ai,
+        TaskTestRunner $runner,
+    ): void {
+        $previousTestCode = $task->automated_test_code;
+
+        try {
+            $testCode = $ai->generateForTask($task);
+            $run = $runner->runForTask($task, $testCode);
+
+            if (! $run->passed) {
+                $this->handleFailure($task, $intent, $run->error ?? 'Прогон Vitest не удался.', $previousTestCode);
+
+                return;
+            }
+
+            $this->handleSuccess($task, $intent, $testCode);
+        } catch (Throwable $exception) {
+            $this->handleFailure($task, $intent, $exception->getMessage(), $previousTestCode);
+        }
+    }
+
+    private function handleSuccess(Task $task, TaskTestGenerationIntent $intent, string $testCode): void
+    {
+        $updates = [
+            'automated_test_code' => $testCode,
+            'test_generation_status' => TaskTestGenerationStatus::Succeeded,
+            'test_generation_error' => null,
+            'tests_generated_at' => now(),
+        ];
+
+        if ($intent === TaskTestGenerationIntent::Approve || $intent === TaskTestGenerationIntent::AdminPublish) {
+            $updates['status'] = TaskStatus::APPROVED;
+        }
+
+        $task->update($updates);
+    }
+
+    private function handleFailure(
+        Task $task,
+        TaskTestGenerationIntent $intent,
+        string $message,
+        ?string $previousTestCode,
+    ): void {
+        $error = Str::limit($message, 65000);
+
+        $updates = [
+            'test_generation_status' => TaskTestGenerationStatus::Failed,
+            'test_generation_error' => $error,
+        ];
+
+        if ($intent === TaskTestGenerationIntent::Approve || $intent === TaskTestGenerationIntent::AdminPublish) {
+            $updates['status'] = TaskStatus::CREATED;
+            $updates['automated_test_code'] = null;
+            $updates['tests_generated_at'] = null;
+        } elseif ($intent === TaskTestGenerationIntent::Regenerate && $previousTestCode !== null) {
+            $updates['automated_test_code'] = $previousTestCode;
+        }
+
+        $task->update($updates);
+    }
+
+    private function markPending(Task $task): void
+    {
+        $task->update([
+            'test_generation_status' => TaskTestGenerationStatus::Pending,
+            'test_generation_error' => null,
+        ]);
+    }
+
+    private function applyOptionalEdits(Task $task, array $edits): void
+    {
+        $candidate = array_intersect_key($edits, array_flip([
+            'reference_code',
+            'answer',
+            'function_parameters',
+            'sample_input',
+        ]));
+
+        $hasReferenceEdit = isset($candidate['reference_code'])
+            && trim((string) $candidate['reference_code']) !== '';
+
+        foreach (['reference_code', 'answer', 'function_parameters', 'sample_input'] as $field) {
+            if (isset($candidate[$field]) && is_string($candidate[$field]) && trim($candidate[$field]) === '') {
+                unset($candidate[$field]);
+            }
+        }
+
+        if ($candidate === []) {
+            return;
+        }
+
+        $merged = [
+            'function_parameters' => $task->functionParameters(),
+            'reference_code' => $task->referenceBody(),
+            ...$candidate,
+        ];
+
+        $sanitized = TaskFieldSanitizer::sanitize($merged);
+
+        $updates = [];
+
+        if ($hasReferenceEdit || isset($sanitized['reference_code'])) {
+            $updates['reference_code'] = $sanitized['reference_code'];
+        }
+
+        if (isset($edits['answer']) && trim((string) $edits['answer']) !== '') {
+            $updates['answer'] = $sanitized['answer'];
+        }
+
+        if (isset($edits['function_parameters']) && trim((string) $edits['function_parameters']) !== '') {
+            $updates['function_parameters'] = $sanitized['function_parameters'];
+        }
+
+        if (array_key_exists('sample_input', $edits)) {
+            $updates['sample_input'] = $sanitized['sample_input'] ?? null;
+        }
+
+        if ($updates !== []) {
+            $task->update($updates);
+            $task->refresh();
+        }
+    }
+
+    private function ensurePendingApplication(Task $task): void
+    {
+        if ($task->status() !== TaskStatus::CREATED) {
+            throw (new ModelNotFoundException)->setModel(Task::class, [$task->getKey()]);
+        }
+    }
+}
+
+app/Services/TaskTestRunResult.php:
+<?php
+
+namespace App\Services;
+
+readonly class TaskTestRunResult
+{
+    private function __construct(
+        public bool $passed,
+        public ?string $error,
+    ) {}
+
+    public static function success(): self
+    {
+        return new self(true, null);
+    }
+
+    public static function failure(string $message): self
+    {
+        return new self(false, $message);
+    }
+}
+
+app/Services/TaskTestRunner.php:
+<?php
+
+namespace App\Services;
+
+use App\Models\Task;
+use App\Support\TaskSolutionCode;
+use Illuminate\Support\Facades\File;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
+use Symfony\Component\Process\Process;
+use Throwable;
+
+class TaskTestRunner
+{
+    public function runForTask(Task $task, string $testCode): TaskTestRunResult
+    {
+        $task->refresh();
+
+        $body = $task->referenceBody();
+
+        if ($body === '') {
+            return TaskTestRunResult::failure('Эталонный код не задан.');
+        }
+
+        $module = TaskSolutionCode::assemble($task->functionParameters(), $body);
+
+        return $this->runAssembledModule($module, $testCode);
+    }
+
+    public function runReferenceAgainstTests(string $referenceCode, string $testCode): TaskTestRunResult
+    {
+        return $this->runAssembledModule($referenceCode, $testCode);
+    }
+
+    private function runAssembledModule(string $referenceCode, string $testCode): TaskTestRunResult
+    {
+        $referenceCode = trim($referenceCode);
+        $testCode = trim($testCode);
+
+        $maxReference = (int) config('task_tests.runner.max_reference_length');
+        $maxTests = (int) config('task_tests.runner.max_test_code_length');
+
+        if ($referenceCode === '') {
+            return TaskTestRunResult::failure('Эталонный код не задан.');
+        }
+
+        if (strlen($referenceCode) > $maxReference) {
+            return TaskTestRunResult::failure('Эталонный код слишком длинный.');
+        }
+
+        if ($testCode === '') {
+            return TaskTestRunResult::failure('Код автотестов пуст.');
+        }
+
+        if (strlen($testCode) > $maxTests) {
+            return TaskTestRunResult::failure('Код автотестов слишком длинный.');
+        }
+
+        $sandbox = null;
+
+        try {
+            $sandbox = TaskTestSandbox::create($referenceCode, $testCode);
+            File::put(
+                $sandbox.'/vitest.config.ts',
+                TaskTestSandbox::localVitestConfig(),
+            );
+
+            $timeout = (int) config('task_tests.runner.process_timeout');
+            $npx = (string) config('task_tests.runner.npx_binary');
+
+            $process = new Process(
+                [$npx, 'vitest', 'run', '--config', $sandbox.'/vitest.config.ts', '--root', $sandbox],
+                base_path(),
+                null,
+                null,
+                $timeout,
+            );
+
+            $process->run();
+
+            if (! $process->isSuccessful()) {
+                $output = trim($process->getErrorOutput()."\n".$process->getOutput());
+
+                return TaskTestRunResult::failure($output !== '' ? $output : 'Vitest завершился с ошибкой.');
+            }
+
+            return TaskTestRunResult::success();
+        } catch (ProcessTimedOutException) {
+            return TaskTestRunResult::failure('Превышено время ожидания прогона Vitest.');
+        } catch (Throwable $exception) {
+            return TaskTestRunResult::failure($exception->getMessage());
+        } finally {
+            if ($sandbox !== null) {
+                TaskTestSandbox::delete($sandbox);
+            }
+        }
+    }
+}
+
+app/Services/TaskTestSandbox.php:
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
+
+class TaskTestSandbox
+{
+    public static function create(string $solutionModule, string $testCode): string
+    {
+        $solutionModule = trim($solutionModule);
+        $testCode = trim($testCode);
+
+        if ($solutionModule === '' || $testCode === '') {
+            throw new \InvalidArgumentException('Solution module and test code are required.');
+        }
+
+        $root = (string) config('task_tests.sandbox.path');
+        File::ensureDirectoryExists($root);
+
+        $sandbox = rtrim($root, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.Str::uuid()->toString();
+        File::ensureDirectoryExists($sandbox);
+
+        File::put($sandbox.'/solution.mjs', $solutionModule);
+        File::put($sandbox.'/solution.test.ts', $testCode);
+        File::put($sandbox.'/vitest.config.ts', self::isolatedVitestConfig());
+        File::put($sandbox.'/package.json', json_encode([
+            'private' => true,
+            'type' => 'module',
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+        return $sandbox;
+    }
+
+    public static function delete(string $sandbox): void
+    {
+        if (File::isDirectory($sandbox)) {
+            File::deleteDirectory($sandbox);
+        }
+    }
+
+    public static function dockerBindMountPath(string $absoluteSandboxPath): string
+    {
+        $hostRoot = rtrim(str_replace('\\', '/', (string) config('task_tests.isolated_runner.host_project_root')), '/');
+        $projectRoot = str_replace('\\', '/', base_path());
+        $absoluteSandboxPath = str_replace('\\', '/', $absoluteSandboxPath);
+
+        if ($hostRoot === '' || ! str_starts_with($absoluteSandboxPath, $projectRoot)) {
+            return $absoluteSandboxPath;
+        }
+
+        $relative = ltrim(substr($absoluteSandboxPath, strlen($projectRoot)), '/');
+
+        return $hostRoot.'/'.$relative;
+    }
+
+    public static function localVitestConfig(): string
+    {
+        $base = str_replace('\\', '/', base_path());
+
+        return <<<TS
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+    resolve: {
+        alias: {
+            vitest: '{$base}/node_modules/vitest',
+        },
+    },
+    test: {
+        include: ['**/*.test.ts'],
+        environment: 'node',
+    },
+});
+TS;
+    }
+
+    public static function isolatedVitestConfig(): string
+    {
+        return <<<'TS'
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+    test: {
+        include: ['**/*.test.ts'],
+        environment: 'node',
+    },
+});
+TS;
+    }
+}
+
+app/Services/UserService.php:
+<?php
+
+namespace App\Services;
+
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class UserService
+{
+    public function listForAdmin(
+        string $search,
+        string $sort,
+        ?string $roleName,
+        ?bool $blocked,
+    ): array {
+        $search = $this->normalizeSearch($search);
+
+        $query = User::query()->with('role:id,name');
+
+        if ($roleName !== null && $roleName !== '' && $roleName !== 'all') {
+            $query->whereHas('role', fn ($q) => $q->where('name', $roleName));
+        }
+
+        if ($blocked !== null) {
+            $query->where('is_blocked', $blocked);
+        }
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $pattern = '%'.addcslashes($search, '%_\\').'%';
+                $q->where('login', 'like', $pattern)
+                    ->orWhere('email', 'like', $pattern);
+            });
+        }
+
+        if ($sort === 'login') {
+            $query->orderBy('login');
+        } else {
+            $query->latest();
+        }
+
+        return $query
+            ->get()
+            ->map(fn (User $user) => [
+                'id' => $user->id,
+                'login' => $user->login,
+                'email' => $user->email,
+                'role' => $user->role?->name,
+                'is_blocked' => $user->is_blocked,
+                'created_at' => $user->created_at?->toIso8601String(),
+            ])
+            ->all();
+    }
+
+    public function updateFromAdmin(User $user, array $data): void
+    {
+        $user->fill([
+            'login' => $data['login'],
+            'email' => $data['email'],
+            'role_id' => $data['role_id'],
+            'is_blocked' => (bool) ($data['is_blocked'] ?? false),
+        ]);
+        $user->save();
+    }
+
+    public function parseBlockedFilter(string $value): ?bool
+    {
+        return match ($value) {
+            'blocked' => true,
+            'active' => false,
+            default => null,
+        };
+    }
+
+    private function normalizeSearch(string $search): string
+    {
+        $search = trim($search);
+        if (strlen($search) > 100) {
+            $search = mb_substr($search, 0, 100);
+        }
+
+        return $search;
+    }
+
+    public function updateProfile(User $user, array $data): void
+    {
+        $user->fill($data);
+        $user->save();
+    }
+
+    public function deleteAccount(User $user, Request $request): void
+    {
+        Auth::logout();
+
+        $user->delete();
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+    }
+
+    public function updatePassword(User $user, string $password): void
+    {
+        $user->forceFill([
+            $user->getAuthPasswordName() => $password,
+        ])->save();
+    }
+}
+
+app/Services/VitestJsonReportParser.php:
+<?php
+
+namespace App\Services;
+
+final class VitestJsonReportParser
+{
+    public static function parse(?string $json, string $fallbackOutput = ''): array
+    {
+        if ($json !== null && trim($json) !== '') {
+            try {
+                $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+            } catch (\JsonException) {
+                return self::failureFromText($fallbackOutput !== '' ? $fallbackOutput : 'Не удалось разобрать отчёт Vitest.');
+            }
+
+            return self::fromVitestReport($data, $fallbackOutput);
+        }
+
+        return self::failureFromText(self::stripAnsi($fallbackOutput));
+    }
+
+    private static function fromVitestReport(array $data, string $fallbackOutput): array
+    {
+        $tests = [];
+        $failed = 0;
+
+        foreach ($data['testResults'] ?? [] as $fileResult) {
+            if (! is_array($fileResult)) {
+                continue;
+            }
+
+            $assertions = $fileResult['assertionResults'] ?? [];
+
+            if ($assertions === [] && is_array($fileResult)) {
+                $fileStatus = strtolower((string) ($fileResult['status'] ?? ''));
+
+                if ($fileStatus !== '' && $fileStatus !== 'passed') {
+                    $fileMessage = isset($fileResult['message']) ? (string) $fileResult['message'] : null;
+
+                    if ($fileMessage === '' && $fallbackOutput !== '') {
+                        $fileMessage = self::stripAnsi($fallbackOutput);
+                    }
+
+                    $tests[] = [
+                        'name' => basename((string) ($fileResult['name'] ?? 'solution.test.ts')),
+                        'status' => $fileStatus,
+                        'message' => $fileMessage !== null && $fileMessage !== ''
+                            ? self::stripAnsi($fileMessage)
+                            : null,
+                    ];
+                    $failed++;
+
+                    continue;
+                }
+            }
+
+            foreach ($assertions as $assertion) {
+                if (! is_array($assertion)) {
+                    continue;
+                }
+
+                $status = strtolower((string) ($assertion['status'] ?? 'unknown'));
+                $name = (string) ($assertion['fullName'] ?? $assertion['title'] ?? 'test');
+
+                $message = null;
+                if (isset($assertion['failureMessages']) && is_array($assertion['failureMessages']) && $assertion['failureMessages'] !== []) {
+                    $message = self::stripAnsi(implode("\n", array_map(strval(...), $assertion['failureMessages'])));
+                }
+
+                if ($status !== 'passed') {
+                    $failed++;
+                }
+
+                $tests[] = [
+                    'name' => $name,
+                    'status' => $status,
+                    'message' => $message,
+                ];
+            }
+        }
+
+        if ($tests === []) {
+            if (isset($data['numTotalTests']) && (int) $data['numTotalTests'] === 0) {
+                return self::failureFromText(
+                    'Тесты не запустились (пустой sandbox). Убедитесь, что в queue задан TASK_TEST_HOST_PROJECT_ROOT — путь к репозиторию на хосте.',
+                );
+            }
+
+            if ($fallbackOutput !== '') {
+                return self::failureFromText(self::humanizeFallback($fallbackOutput));
+            }
+
+            return self::failureFromText('Прогон завершился без результатов тестов.');
+        }
+
+        $success = $failed === 0;
+
+        if (isset($data['success']) && $data['success'] === false) {
+            $success = false;
+        }
+
+        $summary = null;
+
+        if (! $success) {
+            $summary = sprintf('Не пройдено тестов: %d из %d', $failed, count($tests));
+            $firstMessage = self::firstFailureMessage($tests);
+
+            if ($firstMessage !== null) {
+                $summary .= '. '.$firstMessage;
+            }
+        }
+
+        return [
+            'passed' => $success,
+            'tests' => $tests,
+            'summary' => $summary,
+        ];
+    }
+
+    private static function firstFailureMessage(array $tests): ?string
+    {
+        foreach ($tests as $test) {
+            if (($test['status'] ?? '') === 'passed') {
+                continue;
+            }
+
+            $message = trim((string) ($test['message'] ?? ''));
+
+            if ($message === '') {
+                continue;
+            }
+
+            if (strlen($message) > 280) {
+                $message = substr($message, 0, 280).'…';
+            }
+
+            return $message;
+        }
+
+        return null;
+    }
+
+    private static function failureFromText(string $text): array
+    {
+        return [
+            'passed' => false,
+            'tests' => [],
+            'summary' => $text !== '' ? $text : 'Не удалось получить отчёт Vitest — см. блок «Подробности запуска».',
+        ];
+    }
+
+    private static function stripAnsi(string $text): string
+    {
+        return preg_replace('/\x1b\[[0-9;]*m/', '', $text) ?? $text;
+    }
+
+    private static function humanizeFallback(string $text): string
+    {
+        $text = self::stripAnsi($text);
+
+        if (strlen($text) > 2000) {
+            $text = substr($text, 0, 2000).'…';
+        }
+
+        if (str_starts_with(trim($text), '{')) {
+            return 'Автотесты завершились с ошибкой. Ниже список тестов и подробности запуска.';
+        }
+
+        return $text;
+    }
+}
+
+app/Support/TaskFieldSanitizer.php:
+<?php
+
+namespace App\Support;
+
+final class TaskFieldSanitizer
+{
+    public static function sanitize(array $data): array
+    {
+        $parameters = TaskSolutionCode::normalizeParameters(
+            isset($data['function_parameters']) && is_string($data['function_parameters'])
+                ? $data['function_parameters']
+                : null,
+        );
+
+        $data['function_parameters'] = $parameters;
+
+        if (array_key_exists('reference_code', $data) && is_string($data['reference_code'])) {
+            $data['reference_code'] = TaskSolutionCode::normalizeBody(
+                $data['reference_code'],
+                $parameters,
+            );
+            TaskSolutionCode::ensureBodyOnly($data['reference_code']);
+        }
+
+        if (array_key_exists('sample_input', $data) && is_string($data['sample_input'])) {
+            $data['sample_input'] = trim($data['sample_input']);
+        }
+
+        return $data;
+    }
+}
+
+app/Support/TaskSolutionCode.php:
+<?php
+
+namespace App\Support;
+
+use Illuminate\Validation\ValidationException;
+
+final class TaskSolutionCode
+{
+    public const DEFAULT_PARAMETERS = 'input';
+
+    public static function assemble(string $parameters, string $body): string
+    {
+        $parameters = self::normalizeParameters($parameters);
+        $body = trim($body);
+
+        return sprintf("export function solve(%s) {\n%s\n}\n", $parameters, $body);
+    }
+
+    public static function normalizeBody(string $code, string $parameters): string
+    {
+        $code = trim($code);
+
+        if ($code === '') {
+            return '';
+        }
+
+        $pattern = '/^export\s+function\s+solve\s*\(\s*[^)]*\s*\)\s*\{\s*([\s\S]*?)\s*\}\s*$/u';
+
+        if (preg_match($pattern, $code, $matches) === 1) {
+            return trim($matches[1]);
+        }
+
+        self::ensureBodyOnly($code);
+
+        return $code;
+    }
+
+    public static function ensureBodyOnly(string $body, string $errorField = 'reference_code'): void
+    {
+        if (preg_match('/\bexport\s+function\s+solve\s*\(/', $body) === 1) {
+            throw ValidationException::withMessages([
+                $errorField => 'Редактируйте только тело функции — сигнатура задаётся отдельно.',
+            ]);
+        }
+    }
+
+    public static function normalizeParameters(?string $parameters): string
+    {
+        $parameters = trim((string) ($parameters ?? ''));
+
+        if ($parameters === '') {
+            $parameters = self::DEFAULT_PARAMETERS;
+        }
+
+        $parts = array_map(trim(...), explode(',', $parameters));
+        $parts = array_values(array_filter($parts, fn (string $part) => $part !== ''));
+
+        if ($parts === []) {
+            throw ValidationException::withMessages([
+                'function_parameters' => 'Укажите хотя бы один параметр функции.',
+            ]);
+        }
+
+        foreach ($parts as $name) {
+            if (preg_match('/^[A-Za-z_$][\w$]*$/', $name) !== 1) {
+                throw ValidationException::withMessages([
+                    'function_parameters' => "Недопустимое имя параметра: {$name}",
+                ]);
+            }
+        }
+
+        return implode(', ', $parts);
+    }
+
+    public static function openingLine(string $parameters): string
+    {
+        return sprintf('export function solve(%s) {', self::normalizeParameters($parameters));
+    }
+
+    public static function closingLine(): string
+    {
+        return '}';
+    }
+}

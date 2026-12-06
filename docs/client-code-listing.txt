@@ -1,0 +1,2998 @@
+resources/js/app.ts:
+import { createInertiaApp } from '@inertiajs/vue3';
+import AppLayout from '@/layouts/AppLayout.vue';
+import AuthLayout from '@/layouts/AuthLayout.vue';
+import { initializeFlashToast } from '@/lib/flashToast';
+
+const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+
+void createInertiaApp({
+    title: (title) => (title ? `${title} - ${appName}` : appName),
+    pages: './pages',
+    layout: (name) => {
+        switch (true) {
+            case name.startsWith('auth/'):
+                return AuthLayout;
+            case name.startsWith('settings/'):
+                return AppLayout;
+            default:
+                return AppLayout;
+        }
+    },
+    withApp: (app) => {
+        app.directive('focus', {
+            mounted: (el: HTMLElement, shouldFocus) => {
+                if (shouldFocus.value !== false) {
+                    el.focus();
+                }
+            },
+        });
+    },
+    progress: {
+        color: '#4B5563',
+    },
+});
+
+initializeFlashToast();
+
+resources/js/lib/taskSolutionCode.ts:
+export function normalizeParameters(parameters: string): string {
+    const trimmed = parameters.trim();
+    return trimmed === '' ? 'input' : trimmed;
+}
+
+export function openingLine(parameters: string): string {
+    return `export function solve(${normalizeParameters(parameters)}) {`;
+}
+
+export function closingLine(): string {
+    return '}';
+}
+
+export function assemble(parameters: string, body: string): string {
+    const trimmedBody = body.trim();
+
+    return `${openingLine(parameters)}\n${trimmedBody}\n${closingLine()}\n`;
+}
+
+resources/js/lib/flashToast.ts:
+import { router } from '@inertiajs/vue3';
+import { toast } from 'vue-sonner';
+import type { FlashToast } from '@/types/ui';
+
+export function initializeFlashToast(): void {
+    router.on('flash', (event) => {
+        const flash = (event as CustomEvent).detail?.flash;
+        const data = flash?.toast as FlashToast | undefined;
+
+        if (!data) {
+            return;
+        }
+
+        toast[data.type](data.message);
+    });
+}
+
+resources/js/lib/layout.ts:
+export const pagePanelClass =
+    'rounded-2xl border-2 border-border/80 bg-card/40 p-6 shadow-lg shadow-black/10 lg:p-8';
+
+resources/js/lib/format.ts:
+export function formatDateTime(value: string | null | undefined): string {
+    return value ? new Date(value).toLocaleString() : '—';
+}
+
+export function formatDateOnly(value: string | null | undefined): string {
+    return value ? new Date(value).toLocaleDateString() : '';
+}
+
+export function formatNewsCardDate(value: string | null): string {
+    return value
+        ? new Date(value).toLocaleDateString('ru-RU', {
+              day: 'numeric',
+              month: 'long',
+          })
+        : '';
+}
+
+resources/js/types/news.ts:
+import type { LikeMeta } from '@/types/likeable';
+
+export type NewsSort = 'latest' | 'likes';
+
+export type NewsListItem = {
+    id: string;
+    title: string;
+    content: string;
+    image_url: string | null;
+    author: string | null;
+    created_at: string | null;
+    comments_count?: number;
+} & LikeMeta;
+
+export type NewsDetail = Pick<
+    NewsListItem,
+    | 'id'
+    | 'title'
+    | 'content'
+    | 'image_url'
+    | 'author'
+    | 'created_at'
+    | 'likes_count'
+    | 'liked'
+>;
+
+export type NewsAdminEdit = Pick<
+    NewsListItem,
+    'id' | 'title' | 'content' | 'image_url'
+> & {
+    status: 'PUBLISHED' | 'DRAFT' | 'HIDDEN' | 'ARCHIVED';
+};
+
+resources/js/types/task-catalog.ts:
+import type { LikeMeta } from '@/types/likeable';
+
+export type TaskSort = 'latest' | 'likes';
+
+export type TaskListItem = {
+    id: string;
+    title: string;
+    description: string;
+    created_at: string | null;
+    comments_count?: number;
+} & LikeMeta;
+
+export type TaskDetail = TaskListItem & {
+    content: string;
+    function_parameters: string;
+    sample_input: string | null;
+    sample_output: string;
+};
+
+export type TaskTestGenerationStatus =
+    | 'none'
+    | 'pending'
+    | 'succeeded'
+    | 'failed';
+
+export type TaskAdminFields = Pick<
+    TaskDetail,
+    'id' | 'title' | 'description' | 'content'
+> & {
+    function_parameters: string;
+    sample_input: string | null;
+    reference_code: string;
+    answer: string;
+    status: 'CREATED' | 'APPROVED' | 'REJECTED' | 'ARCHIVED';
+    automated_test_code: string | null;
+    test_generation_status: TaskTestGenerationStatus;
+    test_generation_error: string | null;
+    tests_generated_at: string | null;
+};
+
+resources/js/types/task-solution.ts:
+import type { CommentNode } from '@/types/comment';
+import type { LikeMeta } from '@/types/likeable';
+
+export type TaskShowTab = 'task' | 'solutions' | 'comments';
+
+export type SolutionSort = 'latest' | 'likes';
+
+export type TaskSolutionListItem = {
+    id: string;
+    author: string | null;
+    code: string | null;
+    created_at: string | null;
+    comments: CommentNode[];
+    comments_count: number;
+} & LikeMeta;
+
+resources/js/pages/Home.vue:
+<script setup lang="ts">
+import { Head, Link } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Swords, Trophy, Users, MessageSquare, Sparkles } from '@lucide/vue';
+import { Button } from '@/components/ui/button';
+import { formatNewsCardDate } from '@/lib/format';
+import { register } from '@/routes';
+import { index as newsIndex, show as showNews } from '@/routes/news';
+import { index as tasksIndex, show as showTask } from '@/routes/tasks';
+import type {
+    HomeNewsCard,
+    HomeStats,
+    HomeTopTask,
+    TopTaskPeriod,
+} from '@/types/home';
+
+type Props = {
+    latest_news: HomeNewsCard[];
+    top_tasks: Record<TopTaskPeriod, HomeTopTask[]>;
+    stats: HomeStats;
+};
+
+const props = defineProps<Props>();
+
+const period = ref<TopTaskPeriod>('week');
+const periodLabels: Record<TopTaskPeriod, string> = {
+    day: 'День',
+    week: 'Неделя',
+    month: 'Месяц',
+};
+const topItems = computed(() => props.top_tasks[period.value]);
+
+const features = [
+    {
+        icon: Swords,
+        title: 'Арена задач',
+        text: 'Создавай тренажёры, решай чужие и прокачивай навыки в бою с реальными условиями.',
+    },
+    {
+        icon: Trophy,
+        title: 'Рейтинг и прогресс',
+        text: 'Лайки, топы и публичные решения — видно, кто двигается вперёд в сообществе.',
+    },
+    {
+        icon: MessageSquare,
+        title: 'Обсуждения',
+        text: 'Комментарии под новостями и тренажёрами — делись опытом, задавай вопросы.',
+    },
+    {
+        icon: Sparkles,
+        title: 'Для авторов',
+        text: 'Публикуй задачи, собирай обратную связь и улучшай контент вместе с участниками.',
+    },
+];
+
+const containerClass = 'mx-auto w-full max-w-[90rem] px-6 lg:px-10';
+</script>
+
+<template>
+    <Head title="PlexorBG — колизей программирования" />
+
+    <section
+        class="relative overflow-hidden border-b border-border/60 px-6 py-20 lg:px-10 lg:py-28"
+    >
+        <div
+            class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,hsl(38_92%_50%/0.15),transparent_55%),radial-gradient(ellipse_at_bottom_right,hsl(220_60%_40%/0.2),transparent_50%)]"
+        />
+        <div
+            :class="[
+                containerClass,
+                'relative flex flex-col gap-12 lg:flex-row lg:items-center lg:justify-between',
+            ]"
+        >
+            <div class="max-w-3xl space-y-6">
+                <p
+                    class="text-sm font-semibold tracking-[0.25em] text-primary uppercase"
+                >
+                    Колизей программирования
+                </p>
+                <h1
+                    class="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl"
+                >
+                    PlexorBG
+                </h1>
+                <p
+                    class="max-w-2xl text-lg leading-relaxed text-muted-foreground"
+                >
+                    Платформа в духе CodeWars: создавай задачи, публикуй
+                    решения, спорь об идеях на форуме и расти в программировании
+                    вместе с сообществом.
+                </p>
+                <div class="flex flex-wrap gap-4 pt-2">
+                    <Button
+                        as-child
+                        size="lg"
+                        class="h-12 px-8 text-base shadow-lg shadow-primary/25"
+                    >
+                        <Link :href="register()">Присоединиться</Link>
+                    </Button>
+                    <Button
+                        as-child
+                        size="lg"
+                        variant="outline"
+                        class="h-12 border-2 px-8 text-base"
+                    >
+                        <Link :href="tasksIndex()"
+                            >Начать решать задачи</Link
+                        >
+                    </Button>
+                </div>
+            </div>
+            <dl
+                class="grid w-full max-w-xl grid-cols-2 gap-4 sm:grid-cols-4 lg:max-w-lg lg:grid-cols-2"
+            >
+                <div
+                    v-for="(value, key) in {
+                        Участники: stats.users,
+                        Тренажёры: stats.tasks,
+                        Решения: stats.solutions,
+                        Обсуждения: stats.discussions,
+                    }"
+                    :key="key"
+                    class="rounded-xl border-2 border-border/80 bg-card/80 px-5 py-4 shadow-md backdrop-blur-sm"
+                >
+                    <dt class="text-sm text-muted-foreground">{{ key }}</dt>
+                    <dd
+                        class="mt-2 text-2xl font-bold text-primary tabular-nums"
+                    >
+                        {{ value }}
+                    </dd>
+                </div>
+            </dl>
+        </div>
+    </section>
+
+    <section class="border-b border-border/60 px-6 py-16 lg:px-10 lg:py-20">
+        <div
+            class="mx-auto w-full max-w-[90rem] rounded-3xl border-2 border-border/80 bg-card/40 p-8 shadow-xl shadow-black/20 lg:px-10 lg:py-12"
+        >
+            <div
+                class="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+            >
+                <div class="max-w-2xl space-y-2">
+                    <h2 class="text-3xl font-bold tracking-tight lg:text-4xl">
+                        Актуальные новости
+                    </h2>
+                    <p class="text-base leading-relaxed text-muted-foreground">
+                        Три последние публикации с платформы.
+                    </p>
+                </div>
+                <Button as-child variant="secondary" size="lg" class="shrink-0">
+                    <Link :href="newsIndex()">Все новости</Link>
+                </Button>
+            </div>
+            <div
+                v-if="latest_news.length"
+                class="grid gap-5 md:grid-cols-2 xl:grid-cols-3"
+            >
+                <Link
+                    v-for="item in latest_news"
+                    :key="item.id"
+                    :href="showNews(item.id)"
+                    class="group relative block h-full min-h-72 w-full overflow-hidden rounded-2xl border-2 border-border/80 bg-card shadow-lg shadow-black/25 transition hover:border-primary/50 lg:min-h-80"
+                >
+                    <img
+                        v-if="item.image_url"
+                        :src="item.image_url"
+                        :alt="item.title"
+                        class="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105"
+                    />
+                    <div
+                        v-else
+                        class="absolute inset-0 bg-gradient-to-br from-secondary via-muted/80 to-card"
+                    />
+                    <div
+                        class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/15"
+                    />
+                    <div
+                        class="absolute inset-0 flex flex-col justify-end p-6 md:p-7"
+                    >
+                        <p class="text-sm font-medium text-white/75">
+                            {{ formatNewsCardDate(item.created_at) }}
+                        </p>
+                        <h3
+                            class="mt-2 line-clamp-3 text-xl font-semibold text-white md:text-2xl"
+                        >
+                            {{ item.title }}
+                        </h3>
+                    </div>
+                </Link>
+            </div>
+            <p v-else class="text-base text-muted-foreground">
+                Новостей пока нет — скоро появятся анонсы с арены.
+            </p>
+        </div>
+    </section>
+
+    <section
+        class="border-y border-border/60 bg-card/25 px-6 py-16 lg:px-10 lg:py-20"
+    >
+        <div
+            class="mx-auto grid w-full max-w-[90rem] gap-12 lg:grid-cols-2 lg:items-start lg:gap-16"
+        >
+            <div class="space-y-3 lg:max-w-lg">
+                <h2 class="text-3xl font-bold tracking-tight">
+                    Топ тренажёров
+                </h2>
+                <p class="text-base leading-relaxed text-muted-foreground">
+                    По лайкам за выбранный период.
+                </p>
+            </div>
+            <div class="space-y-5">
+                <nav
+                    class="inline-flex gap-1.5 rounded-xl border-2 border-border/80 bg-card/60 p-1.5 shadow-md"
+                >
+                    <Button
+                        v-for="(label, key) in periodLabels"
+                        :key="key"
+                        type="button"
+                        size="default"
+                        :variant="period === key ? 'default' : 'ghost'"
+                        class="min-w-20 text-sm"
+                        @click="period = key as TopTaskPeriod"
+                    >
+                        {{ label }}
+                    </Button>
+                </nav>
+                <ul
+                    v-if="topItems.length"
+                    class="divide-y divide-border/60 overflow-hidden rounded-2xl border-2 border-border/80 bg-card/50 shadow-lg"
+                >
+                    <li
+                        v-for="(item, index) in topItems"
+                        :key="item.id"
+                        class="flex items-start gap-4 px-6 py-5 text-base"
+                    >
+                        <span
+                            class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/15 font-mono text-sm font-bold text-primary"
+                        >
+                            {{ index + 1 }}
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <Link
+                                :href="showTask(item.id)"
+                                class="font-medium transition-colors hover:text-primary"
+                            >
+                                {{ item.title }}
+                            </Link>
+                            <p
+                                class="mt-1 line-clamp-2 text-sm text-muted-foreground"
+                            >
+                                {{ item.description }}
+                            </p>
+                        </div>
+                        <span
+                            class="shrink-0 text-sm text-muted-foreground tabular-nums"
+                        >
+                            ♥ {{ item.likes_count }}
+                        </span>
+                    </li>
+                </ul>
+                <p v-else class="text-sm text-muted-foreground">
+                    За этот период лайков пока нет — будь первым.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <section class="px-6 py-16 lg:px-10 lg:py-20">
+        <div :class="containerClass">
+            <h2 class="text-3xl font-bold tracking-tight lg:text-4xl">
+                Как устроен PlexorBG
+            </h2>
+            <p class="mt-3 mb-10 max-w-2xl text-base text-muted-foreground">
+                Черновик описания — уточним вместе по мере развития платформы.
+            </p>
+            <div class="grid gap-5 md:grid-cols-2">
+                <article
+                    v-for="feature in features"
+                    :key="feature.title"
+                    class="rounded-2xl border-2 border-border/80 bg-card/50 p-7 shadow-md transition hover:border-primary/40 hover:shadow-lg"
+                >
+                    <component
+                        :is="feature.icon"
+                        class="mb-4 size-10 text-primary"
+                    />
+                    <h3 class="text-lg font-semibold">{{ feature.title }}</h3>
+                    <p
+                        class="mt-3 text-base leading-relaxed text-muted-foreground"
+                    >
+                        {{ feature.text }}
+                    </p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section class="border-t border-border/60 px-6 py-20 lg:px-10 lg:py-24">
+        <div
+            :class="[
+                containerClass,
+                'flex flex-col items-center gap-6 rounded-3xl border-2 border-border/70 bg-card/30 px-8 py-16 text-center shadow-lg',
+            ]"
+        >
+            <Users class="size-12 text-primary" />
+            <h2 class="text-3xl font-bold lg:text-4xl">Выйди на арену</h2>
+            <p class="max-w-2xl text-lg leading-relaxed text-muted-foreground">
+                Зарегистрируйся, выбери тренажёр и оставь первое решение.
+                Обсуждай подходы в комментариях — так и строится колизей
+                программирования.
+            </p>
+            <div class="flex flex-wrap justify-center gap-4 pt-2">
+                <Button as-child size="lg" class="h-12 px-8 text-base">
+                    <Link :href="register()">Присоединиться</Link>
+                </Button>
+                <Button
+                    as-child
+                    size="lg"
+                    variant="secondary"
+                    class="h-12 px-8"
+                >
+                    <Link :href="tasksIndex()">К тренажёрам</Link>
+                </Button>
+            </div>
+        </div>
+    </section>
+</template>
+
+resources/js/pages/tasks/Index.vue:
+<script setup lang="ts">
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import CatalogCard from '@/components/shared/CatalogCard.vue';
+import ListFilters from '@/components/shared/ListFilters.vue';
+import PageLayout from '@/components/layout/PageLayout.vue';
+import { Button } from '@/components/ui/button';
+import { create as adminTaskCreate } from '@/routes/admin/tasks';
+import {
+    create as taskApplicationCreate,
+    index as taskApplicationsIndex,
+} from '@/routes/task-applications';
+import { index as tasksIndex } from '@/routes/tasks';
+import type { TaskListItem, TaskSort } from '@/types/task-catalog';
+
+type Props = {
+    items: TaskListItem[];
+    sort: TaskSort;
+    search: string;
+};
+
+const props = defineProps<Props>();
+
+const listQuery = (sort: TaskSort) => ({
+    sort,
+    ...(props.search !== '' ? { search: props.search } : {}),
+});
+
+const sortOptions = [
+    { value: 'latest', label: 'Сначала новые' },
+    { value: 'likes', label: 'По лайкам' },
+] as const;
+
+const page = usePage();
+const isAdmin = computed(() => page.props.auth.isAdmin);
+const user = computed(() => page.props.auth.user);
+</script>
+
+<template>
+    <Head title="Тренажёры" />
+
+    <PageLayout
+        title="Тренажёры"
+        description="Задачи на арене — решай, лайкай и обсуждай подходы."
+    >
+        <template #actions>
+            <Button v-if="user && !isAdmin" as-child variant="outline">
+                <Link :href="taskApplicationsIndex()">Мои заявки</Link>
+            </Button>
+            <Button v-if="user && !isAdmin" as-child>
+                <Link :href="taskApplicationCreate()"
+                    >Предложить тренажёр</Link
+                >
+            </Button>
+            <Button v-if="isAdmin" as-child variant="secondary">
+                <Link :href="adminTaskCreate()">Добавить</Link>
+            </Button>
+        </template>
+
+        <ListFilters
+            :form="tasksIndex.form()"
+            :search="search"
+            :sort="sort"
+            :sort-options="[...sortOptions]"
+            :sort-href="
+                (value) =>
+                    tasksIndex({ query: listQuery(value as TaskSort) })
+            "
+            :reset-href="tasksIndex({ query: { sort } })"
+        />
+
+        <p v-if="items.length === 0" class="text-base text-muted-foreground">
+            <template v-if="search !== ''">
+                Ничего не найдено по запросу «{{ search }}».
+            </template>
+            <template v-else>Пока нет опубликованных тренажёров.</template>
+        </p>
+
+        <div v-else class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            <CatalogCard
+                v-for="item in items"
+                :key="item.id"
+                kind="task"
+                :task="item"
+                :can-like="!!user"
+                :show-admin-link="isAdmin"
+            />
+        </div>
+    </PageLayout>
+</template>
+
+resources/js/pages/tasks/Show.vue:
+<script setup lang="ts">
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import { ChevronDown } from '@lucide/vue';
+import { computed } from 'vue';
+import TaskCommentaryController from '@/actions/App/Http/Controllers/Tasks/CommentaryController';
+import TaskLikeController from '@/actions/App/Http/Controllers/Tasks/LikeController';
+import SolutionCommentaryController from '@/actions/App/Http/Controllers/Tasks/SolutionCommentaryController';
+import SolutionLikeController from '@/actions/App/Http/Controllers/Tasks/SolutionLikeController';
+import CommentThread from '@/components/shared/CommentThread.vue';
+import LikeButton from '@/components/shared/LikeButton.vue';
+import { login } from '@/routes';
+import PageLayout from '@/components/layout/PageLayout.vue';
+import { formatDateTime } from '@/lib/format';
+import { pagePanelClass } from '@/lib/layout';
+import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { edit } from '@/routes/admin/tasks';
+import {
+    index as tasksIndex,
+    show as taskShow,
+    solve as taskSolve,
+} from '@/routes/tasks';
+import type { CommentNode } from '@/types/comment';
+import type {
+    SolutionSort,
+    TaskShowTab,
+    TaskSolutionListItem,
+} from '@/types/task-solution';
+import type { TaskDetail } from '@/types/task-catalog';
+
+type Props = {
+    tab: TaskShowTab;
+    solution_sort: SolutionSort;
+    task: TaskDetail;
+    solutions: TaskSolutionListItem[];
+    solutions_count: number;
+    comments: CommentNode[];
+    comments_count: number;
+};
+
+const props = defineProps<Props>();
+
+const page = usePage();
+const user = computed(() => page.props.auth.user);
+const isAdmin = computed(() => page.props.auth.isAdmin);
+const commentForm = computed(() =>
+    TaskCommentaryController.store.form(props.task.id),
+);
+
+const tabHref = (value: TaskShowTab) =>
+    taskShow(props.task.id, {
+        query: {
+            tab: value,
+            solution_sort: props.solution_sort,
+        },
+    });
+
+const tabClass = (active: boolean) => [
+    'border-b-2 px-1 pb-2 text-sm transition-colors',
+    active
+        ? 'border-primary text-primary font-medium'
+        : 'border-transparent text-muted-foreground hover:text-foreground',
+];
+
+const solutionSortOptions = [
+    { value: 'latest', label: 'Сначала новые' },
+    { value: 'likes', label: 'По лайкам' },
+] as const;
+
+const solutionSortHref = (value: SolutionSort) =>
+    taskShow(props.task.id, {
+        query: { tab: 'solutions', solution_sort: value },
+    });
+
+const solutionSortLabel = computed(
+    () =>
+        solutionSortOptions.find((o) => o.value === props.solution_sort)
+            ?.label ?? 'Сортировка',
+);
+
+const solutionCommentForm = (id: string) =>
+    SolutionCommentaryController.store.form(id);
+</script>
+
+<template>
+    <Head :title="task.title" />
+
+    <PageLayout narrow>
+        <Link
+            :href="tasksIndex()"
+            class="mb-6 inline-block text-sm text-muted-foreground hover:text-primary"
+        >
+            ← Все тренажёры
+        </Link>
+
+        <div :class="[pagePanelClass, 'mb-8 space-y-5']">
+            <h1 class="text-3xl font-bold tracking-tight lg:text-4xl">
+                {{ task.title }}
+            </h1>
+            <div
+                class="flex flex-wrap items-center gap-3 text-sm text-muted-foreground"
+            >
+                <p>{{ task.description }}</p>
+                <LikeButton
+                    :likes_count="task.likes_count"
+                    :liked="task.liked"
+                    :can-like="!!user"
+                    :like-form="TaskLikeController.toggle.form(task.id)"
+                />
+            </div>
+        </div>
+
+        <nav class="mb-8 flex flex-wrap gap-6 border-b-2 border-border/80">
+            <Link :href="tabHref('task')" :class="tabClass(tab === 'task')">
+                Задача
+            </Link>
+            <Link
+                :href="tabHref('solutions')"
+                :class="tabClass(tab === 'solutions')"
+            >
+                Решения ({{ solutions_count }})
+            </Link>
+            <Link
+                :href="tabHref('comments')"
+                :class="tabClass(tab === 'comments')"
+            >
+                Комментарии ({{ comments_count }})
+            </Link>
+        </nav>
+
+        <div
+            v-if="tab === 'task'"
+            :class="[pagePanelClass, 'mb-8 space-y-5']"
+        >
+            <section class="space-y-2">
+                <h2 class="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+                    Условие
+                </h2>
+                <div
+                    class="rounded-xl border-2 border-border/80 bg-background/50 p-5 text-base leading-relaxed whitespace-pre-wrap"
+                >
+                    {{ task.content }}
+                </div>
+            </section>
+
+            <dl
+                v-if="task.sample_input || task.sample_output"
+                class="grid gap-3 rounded-xl border border-border p-4 text-sm sm:grid-cols-[10rem_1fr]"
+            >
+                <template v-if="task.sample_input">
+                    <dt class="text-muted-foreground">Пример входа</dt>
+                    <dd class="font-mono whitespace-pre-wrap">
+                        {{ task.sample_input }}
+                    </dd>
+                </template>
+                <template v-if="task.sample_output">
+                    <dt class="text-muted-foreground">Пример выхода</dt>
+                    <dd class="font-mono whitespace-pre-wrap">
+                        {{ task.sample_output }}
+                    </dd>
+                </template>
+            </dl>
+
+            <p class="text-xs text-muted-foreground font-mono">
+                Сигнатура решения:
+                <span class="text-foreground">solve({{ task.function_parameters }})</span>
+            </p>
+            <div class="flex flex-wrap items-center gap-3">
+                <Button v-if="user" as-child>
+                    <Link :href="taskSolve(task.id)">Решить задачу</Link>
+                </Button>
+                <p v-else class="text-sm text-muted-foreground">
+                    <Link :href="login()" class="underline">Войдите</Link>,
+                    чтобы решать задачу.
+                </p>
+                <Link
+                    v-if="isAdmin"
+                    :href="edit(task.id)"
+                    class="text-sm text-muted-foreground underline hover:text-primary"
+                >
+                    Редактировать
+                </Link>
+            </div>
+        </div>
+
+        <div
+            v-else-if="tab === 'solutions'"
+            :class="[pagePanelClass, 'space-y-4']"
+        >
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <p class="text-sm text-muted-foreground">
+                    Все отправленные решения по этому тренажёру.
+                </p>
+                <div class="flex flex-wrap items-center gap-2">
+                    <DropdownMenu>
+                        <DropdownMenuTrigger as-child>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                class="gap-2 border-2"
+                            >
+                                {{ solutionSortLabel }}
+                                <ChevronDown class="size-4 opacity-70" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" class="min-w-44">
+                            <DropdownMenuItem
+                                v-for="option in solutionSortOptions"
+                                :key="option.value"
+                                as-child
+                            >
+                                <Link
+                                    :href="
+                                        solutionSortHref(
+                                            option.value as SolutionSort,
+                                        )
+                                    "
+                                    preserve-scroll
+                                    class="w-full cursor-pointer"
+                                    :class="
+                                        solution_sort === option.value
+                                            ? 'font-medium text-primary'
+                                            : ''
+                                    "
+                                >
+                                    {{ option.label }}
+                                </Link>
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                    <Button v-if="user" as-child variant="secondary" size="sm">
+                        <Link :href="taskSolve(task.id)">Решить снова</Link>
+                    </Button>
+                </div>
+            </div>
+
+            <p
+                v-if="solutions.length === 0"
+                class="border border-border px-4 py-8 text-center text-sm text-muted-foreground"
+            >
+                Пока нет отправленных решений.
+                <Link
+                    v-if="user"
+                    :href="taskSolve(task.id)"
+                    class="ml-1 text-primary underline"
+                >
+                    Стать первым
+                </Link>
+            </p>
+
+            <ul
+                v-else
+                class="divide-y divide-border border border-border text-sm"
+            >
+                <li
+                    v-for="item in solutions"
+                    :key="item.id"
+                    class="space-y-4 px-4 py-4"
+                >
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-3"
+                    >
+                        <p class="text-xs text-muted-foreground">
+                            <span
+                                v-if="item.author"
+                                class="font-medium text-foreground"
+                                >{{ item.author }}</span
+                            >
+                            <span class="ml-2">{{
+                                formatDateTime(item.created_at)
+                            }}</span>
+                        </p>
+                        <LikeButton
+                            :likes_count="item.likes_count"
+                            :liked="item.liked"
+                            :can-like="!!user"
+                            :like-form="
+                                SolutionLikeController.toggle.form(item.id)
+                            "
+                        />
+                    </div>
+                    <pre
+                        class="overflow-x-auto rounded-md border border-border bg-muted/30 p-3 font-mono text-xs whitespace-pre-wrap"
+                        >{{ item.code ?? '' }}</pre
+                    >
+                    <div class="border-t border-border pt-4">
+                        <CommentThread
+                            section
+                            compact
+                            preserve-scroll
+                            :show-login-prompt="false"
+                            :title="`Комментарии (${item.comments_count})`"
+                            :comments="item.comments"
+                            :comment-form="solutionCommentForm(item.id)"
+                            :can-interact="!!user"
+                            field-label="Комментарий к решению"
+                            :field-id="`solution-comment-${item.id}`"
+                        />
+                    </div>
+                </li>
+            </ul>
+        </div>
+
+        <div v-else :class="pagePanelClass">
+            <CommentThread
+                section
+                :comments="comments"
+                :comment-form="commentForm"
+                :can-interact="!!user"
+                field-label="Комментарий к тренажёру"
+                field-id="task-comment"
+            />
+        </div>
+    </PageLayout>
+</template>
+
+resources/js/pages/tasks/Solve.vue:
+<script setup lang="ts">
+import { Head, Link, router } from '@inertiajs/vue3';
+import { computed, onUnmounted, ref, watch } from 'vue';
+import { toast } from 'vue-sonner';
+import SolveController from '@/actions/App/Http/Controllers/Tasks/SolveController';
+import CodeFunctionEditor from '@/components/forms/CodeFunctionEditor.vue';
+import PageLayout from '@/components/layout/PageLayout.vue';
+import { pagePanelClass } from '@/lib/layout';
+import { Button } from '@/components/ui/button';
+import { show as taskShow, index as tasksIndex } from '@/routes/tasks';
+
+type VerificationTest = {
+    name: string;
+    status: string;
+    message: string | null;
+};
+
+type VerificationReport = {
+    passed: boolean;
+    summary: string | null;
+    tests: VerificationTest[];
+    raw_log?: string | null;
+};
+
+type SessionPayload = {
+    id: string;
+    code: string;
+    status: string;
+    verification_status:
+        | 'none'
+        | 'pending'
+        | 'running'
+        | 'passed'
+        | 'failed'
+        | 'error';
+    verification_report: VerificationReport | null;
+    verification_checked_at: string | null;
+};
+
+type SolveTask = {
+    id: string;
+    title: string;
+    description: string;
+    content: string;
+    function_parameters: string;
+    sample_input: string | null;
+    sample_output: string;
+    signature_open: string;
+    signature_close: string;
+};
+
+type Props = {
+    task: SolveTask;
+    session: SessionPayload;
+};
+
+type PollResponse = {
+    redirect?: string;
+    toast?: { type: 'success'; message: string };
+    session?: SessionPayload | null;
+};
+
+const props = defineProps<Props>();
+
+const code = ref(props.session.code);
+const busy = ref(false);
+const verificationStatus = ref(props.session.verification_status);
+const verificationReport = ref(props.session.verification_report);
+const verificationCheckedAt = ref(props.session.verification_checked_at);
+
+const isVerifying = computed(() =>
+    ['pending', 'running'].includes(verificationStatus.value),
+);
+
+const failedTests = computed(() => {
+    const report = verificationReport.value;
+    if (!report?.tests?.length) {
+        return [];
+    }
+
+    return report.tests.filter((test) => test.status !== 'passed');
+});
+
+let pollTimer: ReturnType<typeof setInterval> | null = null;
+
+const stopPolling = () => {
+    if (pollTimer !== null) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+    }
+};
+
+const applySessionSnapshot = (session: SessionPayload) => {
+    verificationStatus.value = session.verification_status;
+    verificationReport.value = session.verification_report;
+    verificationCheckedAt.value = session.verification_checked_at;
+
+    if (session.id === props.session.id && session.code !== '') {
+        code.value = session.code;
+    }
+};
+
+const pollVerification = async () => {
+    try {
+        const response = await fetch(`/tasks/${props.task.id}/solve/poll`, {
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            credentials: 'same-origin',
+        });
+
+        if (!response.ok) {
+            return;
+        }
+
+        const data = (await response.json()) as PollResponse;
+
+        if (data.redirect) {
+            stopPolling();
+            if (data.toast?.message) {
+                toast.success(data.toast.message);
+            }
+            router.visit(data.redirect);
+
+            return;
+        }
+
+        if (data.session) {
+            applySessionSnapshot(data.session);
+        }
+    } catch {
+
+    }
+};
+
+const startPolling = () => {
+    if (pollTimer !== null) {
+        return;
+    }
+
+    void pollVerification();
+    pollTimer = setInterval(() => {
+        void pollVerification();
+    }, 2500);
+};
+
+watch(
+    () => props.session,
+    (session) => {
+        verificationStatus.value = session.verification_status;
+        verificationReport.value = session.verification_report;
+        verificationCheckedAt.value = session.verification_checked_at;
+        code.value = session.code;
+    },
+    { deep: true },
+);
+
+watch(
+    verificationStatus,
+    (status) => {
+        if (status === 'pending' || status === 'running') {
+            startPolling();
+            return;
+        }
+
+        stopPolling();
+    },
+    { immediate: true },
+);
+
+onUnmounted(stopPolling);
+
+const postWithCode = (url: string, onSuccess?: () => void) => {
+    busy.value = true;
+    router.post(
+        url,
+        { code: code.value },
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                busy.value = false;
+            },
+            onSuccess: (page) => {
+                const payload = page.props.session as SessionPayload | undefined;
+                if (payload) {
+                    applySessionSnapshot(payload);
+                }
+                onSuccess?.();
+            },
+        },
+    );
+};
+
+const submitSolution = () =>
+    postWithCode(SolveController.submit.url(props.task.id));
+const finishSession = () => {
+    busy.value = true;
+    router.post(
+        SolveController.finish.url(props.task.id),
+        { code: code.value },
+        {
+            onFinish: () => {
+                busy.value = false;
+            },
+        },
+    );
+};
+const resetSolution = () => {
+    busy.value = true;
+    router.post(
+        SolveController.reset.url(props.task.id),
+        {},
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                busy.value = false;
+            },
+            onSuccess: () => {
+                code.value = '';
+            },
+        },
+    );
+};
+</script>
+
+<template>
+    <Head :title="`Решение: ${task.title}`" />
+
+    <PageLayout>
+        <div class="mb-6 flex flex-wrap items-center gap-4 text-sm">
+            <Link
+                :href="tasksIndex()"
+                class="text-muted-foreground hover:text-primary"
+            >
+                ← Все тренажёры
+            </Link>
+            <Link
+                :href="taskShow(task.id)"
+                class="text-muted-foreground hover:text-primary"
+            >
+                К странице задачи
+            </Link>
+        </div>
+
+        <div class="grid min-h-[calc(100vh-12rem)] gap-6 lg:grid-cols-2">
+            <div :class="[pagePanelClass, 'flex flex-col gap-6']">
+                <div class="space-y-3">
+                    <h1 class="text-2xl font-bold tracking-tight lg:text-3xl">
+                        {{ task.title }}
+                    </h1>
+                    <p class="text-sm text-muted-foreground">
+                        {{ task.description }}
+                    </p>
+                </div>
+
+                <section
+                    class="max-h-[40vh] flex-1 overflow-y-auto rounded-xl border-2 border-border/80 bg-background/50 p-4 text-sm leading-relaxed whitespace-pre-wrap lg:max-h-none"
+                >
+                    {{ task.content }}
+                </section>
+
+                <dl
+                    v-if="task.sample_input || task.sample_output"
+                    class="grid gap-2 rounded-md border border-border p-3 text-sm"
+                >
+                    <template v-if="task.sample_input">
+                        <dt class="text-muted-foreground text-xs uppercase">
+                            Пример входа
+                        </dt>
+                        <dd class="font-mono whitespace-pre-wrap">
+                            {{ task.sample_input }}
+                        </dd>
+                    </template>
+                    <template v-if="task.sample_output">
+                        <dt class="text-muted-foreground text-xs uppercase">
+                            Пример выхода
+                        </dt>
+                        <dd class="font-mono whitespace-pre-wrap">
+                            {{ task.sample_output }}
+                        </dd>
+                    </template>
+                </dl>
+
+                <div
+                    v-if="isVerifying"
+                    class="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm text-primary"
+                    role="status"
+                >
+                    Идёт проверка решения… Дождитесь результатов автотестов.
+                </div>
+
+                <div
+                    v-else-if="
+                        verificationStatus === 'failed' ||
+                        verificationStatus === 'error'
+                    "
+                    class="max-w-full space-y-3 overflow-hidden rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm"
+                >
+                    <p class="font-medium text-destructive">
+                        {{
+                            verificationStatus === 'error'
+                                ? 'Не удалось выполнить проверку'
+                                : 'Решение не прошло автотесты'
+                        }}
+                    </p>
+                    <p
+                        v-if="verificationReport?.summary"
+                        class="break-words text-sm leading-relaxed text-foreground"
+                    >
+                        {{ verificationReport.summary }}
+                    </p>
+                    <p v-else class="text-sm text-muted-foreground">
+                        Смотрите список тестов и блок «Подробности запуска»
+                        ниже.
+                    </p>
+                    <ul v-if="failedTests.length" class="space-y-2 text-xs">
+                        <li
+                            v-for="test in failedTests"
+                            :key="test.name"
+                            class="max-w-full overflow-hidden rounded border border-border/80 bg-background/80 p-2"
+                        >
+                            <div class="break-words font-medium">
+                                {{ test.name }}
+                            </div>
+                            <pre
+                                v-if="test.message"
+                                class="mt-1 max-h-48 overflow-y-auto font-mono text-xs break-words whitespace-pre-wrap text-muted-foreground"
+                                >{{ test.message }}</pre
+                            >
+                        </li>
+                    </ul>
+                    <details
+                        v-if="verificationReport?.raw_log"
+                        :open="failedTests.length === 0"
+                        class="rounded border border-border/80 bg-background/60 p-2 text-xs"
+                    >
+                        <summary
+                            class="cursor-pointer select-none font-medium text-muted-foreground"
+                        >
+                            Подробности запуска (технический лог)
+                        </summary>
+                        <pre
+                            class="mt-2 max-h-48 overflow-y-auto font-mono break-words whitespace-pre-wrap text-muted-foreground"
+                            >{{ verificationReport.raw_log }}</pre
+                        >
+                    </details>
+                </div>
+
+                <div class="flex flex-col gap-3 border-t border-border pt-4">
+                    <Button
+                        type="button"
+                        :disabled="busy || isVerifying"
+                        @click="submitSolution"
+                    >
+                        Отправить решение
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        :disabled="busy || isVerifying"
+                        @click="finishSession"
+                    >
+                        Завершить сессию
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        :disabled="busy || isVerifying"
+                        @click="resetSolution"
+                    >
+                        Сбросить решение
+                    </Button>
+                </div>
+            </div>
+
+            <div
+                :class="[
+                    pagePanelClass,
+                    'flex min-h-[28rem] flex-col gap-0 !p-4 lg:min-h-0',
+                ]"
+            >
+                <CodeFunctionEditor
+                    v-model="code"
+                    name="code"
+                    id="solution-code"
+                    label="Код решения"
+                    :parameters="task.function_parameters"
+                    hint="Меняйте только тело между фигурными скобками — объявление solve задано тренажёром."
+                    :rows="16"
+                />
+            </div>
+        </div>
+    </PageLayout>
+</template>
+
+resources/js/pages/news/Show.vue:
+<script setup lang="ts">
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import CommentaryController from '@/actions/App/Http/Controllers/News/CommentaryController';
+import NewsLikeController from '@/actions/App/Http/Controllers/News/LikeController';
+import CommentThread from '@/components/shared/CommentThread.vue';
+import LikeButton from '@/components/shared/LikeButton.vue';
+import PageLayout from '@/components/layout/PageLayout.vue';
+import { pagePanelClass } from '@/lib/layout';
+import { formatDateTime } from '@/lib/format';
+import { edit } from '@/routes/admin/news';
+import { index as newsIndex } from '@/routes/news';
+import type { CommentNode } from '@/types/comment';
+import type { NewsDetail } from '@/types/news';
+
+type Props = {
+    news: NewsDetail;
+    comments: CommentNode[];
+    comments_count: number;
+};
+
+const props = defineProps<Props>();
+
+const page = usePage();
+const user = computed(() => page.props.auth.user);
+const isAdmin = computed(() => page.props.auth.isAdmin);
+const commentForm = computed(() =>
+    CommentaryController.store.form(props.news.id),
+);
+</script>
+
+<template>
+    <Head :title="news.title" />
+
+    <PageLayout narrow>
+        <Link
+            :href="newsIndex()"
+            class="mb-6 inline-block text-sm text-muted-foreground hover:text-primary"
+        >
+            ← Все новости
+        </Link>
+
+        <div :class="[pagePanelClass, 'mb-8 space-y-5']">
+            <h1 class="text-3xl font-bold tracking-tight lg:text-4xl">
+                {{ news.title }}
+            </h1>
+            <div
+                class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground"
+            >
+                <span v-if="news.author">{{ news.author }}</span>
+                <span v-if="news.created_at">
+                    {{ formatDateTime(news.created_at) }}
+                </span>
+                <LikeButton
+                :likes_count="news.likes_count"
+                :liked="news.liked"
+                :can-like="!!user"
+                :like-form="NewsLikeController.toggle.form(news.id)"
+            />
+            </div>
+            <img
+                v-if="news.image_url"
+                :src="news.image_url"
+                :alt="news.title"
+                class="max-h-[28rem] w-full rounded-xl border-2 border-border/80 object-cover"
+            />
+            <p class="text-base leading-relaxed whitespace-pre-wrap">
+                {{ news.content }}
+            </p>
+            <Link
+                v-if="isAdmin"
+                :href="edit(news.id)"
+                class="text-sm text-muted-foreground underline hover:text-primary"
+            >
+                Редактировать
+            </Link>
+        </div>
+
+        <div :class="pagePanelClass">
+            <CommentThread
+                section
+                :title="`Комментарии (${comments_count})`"
+                :comments="comments"
+                :comment-form="commentForm"
+                :can-interact="!!user"
+                field-label="Комментарий к новости"
+                field-id="news-comment"
+            />
+        </div>
+    </PageLayout>
+</template>
+
+resources/js/pages/admin/news/Edit.vue:
+<script setup lang="ts">
+import { Form, Head, Link } from '@inertiajs/vue3';
+import NewsController from '@/actions/App/Http/Controllers/Admin/NewsController';
+import NewsFields from '@/components/forms/NewsFields.vue';
+import ConfirmDeleteDialog from '@/components/shared/ConfirmDeleteDialog.vue';
+import PageLayout from '@/components/layout/PageLayout.vue';
+import { pagePanelClass } from '@/lib/layout';
+import { Button } from '@/components/ui/button';
+import { index as adminNewsIndex } from '@/routes/admin/news';
+import type { NewsAdminEdit } from '@/types/news';
+
+const props = defineProps<{
+    news: NewsAdminEdit;
+}>();
+</script>
+
+<template>
+    <Head title="Редактировать новость" />
+
+    <PageLayout narrow title="Редактировать новость">
+        <div :class="[pagePanelClass, 'flex flex-col gap-4']">
+            <Form
+                v-bind="NewsController.update.form(props.news.id)"
+                class="flex flex-col gap-4"
+                enctype="multipart/form-data"
+                set-defaults-on-success
+                v-slot="{ errors, processing }"
+            >
+                <NewsFields
+                    :key="news.id"
+                    :errors="errors"
+                    :news="news"
+                />
+
+                <div class="flex flex-wrap gap-4">
+                    <Button type="submit" :disabled="processing"
+                        >Сохранить</Button
+                    >
+                    <Link
+                        :href="adminNewsIndex()"
+                        class="py-2 text-sm underline"
+                    >
+                        Отмена
+                    </Link>
+                </div>
+            </Form>
+
+            <ConfirmDeleteDialog
+                :form="NewsController.destroy.form(props.news.id)"
+                title="Архивировать новость?"
+                :description="`«${news.title}» скроется с сайта и перейдёт в архив.`"
+            />
+        </div>
+    </PageLayout>
+</template>
+
+resources/js/pages/admin/applications/tasks/Show.vue:
+<script setup lang="ts">
+import { Form, Head, Link, router } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import AdminTaskApplicationController from '@/actions/App/Http/Controllers/Admin/TaskApplicationController';
+import ModerationTaskApplicationController from '@/actions/App/Http/Controllers/TaskApplicationModerationController';
+import TaskFields from '@/components/forms/TaskFields.vue';
+import { assemble } from '@/lib/taskSolutionCode';
+import PageLayout from '@/components/layout/PageLayout.vue';
+import { pagePanelClass } from '@/lib/layout';
+import { formatDateTime } from '@/lib/format';
+import { Button } from '@/components/ui/button';
+
+type Application = {
+    id: string;
+    title: string;
+    description: string;
+    content: string;
+    function_parameters: string;
+    sample_input: string | null;
+    reference_code: string;
+    answer: string;
+    author_login: string | null;
+    author_email: string | null;
+    created_at: string | null;
+    test_generation_status:
+        | 'none'
+        | 'pending'
+        | 'succeeded'
+        | 'failed';
+    test_generation_error: string | null;
+};
+
+type Props = {
+    application: Application;
+    applicationsListHref: string;
+    useModerationRoutes?: boolean;
+};
+
+const props = withDefaults(defineProps<Props>(), {
+    useModerationRoutes: false,
+});
+
+const applicationActions = computed(() =>
+    props.useModerationRoutes
+        ? ModerationTaskApplicationController
+        : AdminTaskApplicationController,
+);
+
+const rejectApplication = () => {
+    router.post(applicationActions.value.reject.url(props.application.id));
+};
+
+const isGenerating =
+    props.application.test_generation_status === 'pending';
+const generationFailed =
+    props.application.test_generation_status === 'failed';
+
+</script>
+
+<template>
+    <Head :title="`Заявка: ${application.title}`" />
+
+    <PageLayout narrow :title="application.title" description="Просмотр заявки на тренажёр.">
+        <div :class="[pagePanelClass, 'mb-6 space-y-4 text-sm']">
+            <dl class="grid gap-3 sm:grid-cols-[8rem_1fr]">
+                <dt class="text-muted-foreground">Автор</dt>
+                <dd>
+                    {{ application.author_login ?? '—' }}
+                    <span
+                        v-if="application.author_email"
+                        class="text-muted-foreground"
+                    >
+                        ({{ application.author_email }})
+                    </span>
+                </dd>
+                <dt class="text-muted-foreground">Дата</dt>
+                <dd>{{ formatDateTime(application.created_at) }}</dd>
+                <dt class="text-muted-foreground">Описание</dt>
+                <dd>{{ application.description }}</dd>
+            </dl>
+
+            <div>
+                <p
+                    class="mb-2 text-xs tracking-wide text-muted-foreground uppercase"
+                >
+                    Условие
+                </p>
+                <pre
+                    class="rounded-md border border-border bg-muted/30 p-4 font-sans text-sm whitespace-pre-wrap"
+                    >{{ application.content }}</pre>
+            </div>
+
+            <dl class="grid gap-3 sm:grid-cols-[8rem_1fr] text-sm">
+                <dt class="text-muted-foreground">Параметры</dt>
+                <dd class="font-mono">solve({{ application.function_parameters }})</dd>
+                <dt class="text-muted-foreground">Пример входа</dt>
+                <dd class="font-mono whitespace-pre-wrap">
+                    {{ application.sample_input ?? '—' }}
+                </dd>
+                <dt class="text-muted-foreground">Пример выхода</dt>
+                <dd class="font-mono whitespace-pre-wrap">{{ application.answer }}</dd>
+            </dl>
+
+            <div>
+                <p
+                    class="mb-2 text-xs tracking-wide text-muted-foreground uppercase"
+                >
+                    Эталон (собранный модуль)
+                </p>
+                <pre
+                    class="overflow-x-auto rounded-md border border-border bg-muted/30 p-4 font-mono text-sm"
+                    >{{
+                        assemble(
+                            application.function_parameters,
+                            application.reference_code,
+                        )
+                    }}</pre
+                >
+            </div>
+        </div>
+
+        <div
+            v-if="isGenerating"
+            :class="[pagePanelClass, 'mb-4 text-sm text-muted-foreground']"
+        >
+            Идёт генерация автотестов и проверка эталона. Заявка останется
+            в списке до завершения.
+        </div>
+
+        <div
+            v-else-if="generationFailed"
+            :class="[pagePanelClass, 'mb-4 text-destructive text-sm whitespace-pre-wrap']"
+        >
+            Последняя генерация автотестов не удалась:
+            {{ application.test_generation_error ?? 'неизвестная ошибка' }}
+        </div>
+
+        <div :class="[pagePanelClass, 'space-y-6']">
+            <Form
+                v-bind="applicationActions.approve.form(application.id)"
+                class="space-y-4"
+                v-slot="{ errors, processing }"
+            >
+                <TaskFields
+                    variant="approval"
+                    :errors="errors"
+                    :values="{
+                        function_parameters: application.function_parameters,
+                        sample_input: application.sample_input,
+                        reference_code: application.reference_code,
+                        answer: application.answer,
+                    }"
+                />
+
+                <div class="flex flex-wrap gap-3 border-t border-border pt-6">
+                    <Button
+                        type="submit"
+                        :disabled="processing || isGenerating"
+                    >
+                        {{
+                            isGenerating
+                                ? 'Генерация автотестов…'
+                                : 'Одобрить и запустить автотесты'
+                        }}
+                    </Button>
+
+                    <Button
+                        type="button"
+                        variant="destructive"
+                        :disabled="processing"
+                        @click="rejectApplication"
+                    >
+                        Отклонить заявку
+                    </Button>
+
+                    <Button as-child variant="outline">
+                        <Link :href="applicationsListHref">
+                            Назад к заявкам
+                        </Link>
+                    </Button>
+                </div>
+            </Form>
+        </div>
+    </PageLayout>
+</template>
+
+resources/js/components/forms/CodeFunctionEditor.vue:
+<script setup lang="ts">
+import { computed, nextTick, ref } from 'vue';
+import InputError from '@/components/forms/InputError.vue';
+import { Label } from '@/components/ui/label';
+import { closingLine, normalizeParameters, openingLine } from '@/lib/taskSolutionCode';
+
+type Props = {
+    parameters: string;
+    modelValue?: string;
+    name?: string;
+    id?: string;
+    label?: string;
+    hint?: string;
+    rows?: number;
+    readonly?: boolean;
+    required?: boolean;
+    error?: string;
+};
+
+const props = withDefaults(defineProps<Props>(), {
+    modelValue: '',
+    name: 'reference_code',
+    id: 'reference_code',
+    label: 'Тело функции solve',
+    hint: undefined,
+    rows: 8,
+    readonly: false,
+    required: false,
+    error: undefined,
+});
+
+const emit = defineEmits<{
+    'update:modelValue': [value: string];
+}>();
+
+const openLine = computed(() =>
+    openingLine(normalizeParameters(props.parameters)),
+);
+const closeLine = computed(() => closingLine());
+
+const body = computed({
+    get: () => props.modelValue,
+    set: (value: string) => emit('update:modelValue', value),
+});
+
+const textareaRef = ref<HTMLTextAreaElement | null>(null);
+const indentUnit = '    ';
+
+const applyEditorValue = (el: HTMLTextAreaElement, value: string, cursor: number) => {
+    body.value = value;
+    void nextTick(() => {
+        el.selectionStart = cursor;
+        el.selectionEnd = cursor;
+    });
+};
+
+const insertAtCursor = (el: HTMLTextAreaElement, text: string) => {
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const value = el.value;
+    const next = value.slice(0, start) + text + value.slice(end);
+    applyEditorValue(el, next, start + text.length);
+};
+
+const insertNewlineWithIndent = (el: HTMLTextAreaElement) => {
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const value = el.value;
+    const before = value.slice(0, start);
+    const after = value.slice(end);
+    const lineStart = before.lastIndexOf('\n') + 1;
+    const currentLine = before.slice(lineStart);
+    const indent = currentLine.match(/^\s*/)?.[0] ?? '';
+    const extra = /\{\s*$/.test(currentLine) ? indentUnit : '';
+    const insert = `\n${indent}${extra}`;
+
+    applyEditorValue(el, before + insert + after, start + insert.length);
+};
+
+const onEditorKeydown = (event: KeyboardEvent) => {
+    const el = textareaRef.value;
+    if (!el || props.readonly) {
+        return;
+    }
+
+    if (event.key === 'Tab') {
+        event.preventDefault();
+        insertAtCursor(el, indentUnit);
+        return;
+    }
+
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        insertNewlineWithIndent(el);
+    }
+};
+</script>
+
+<template>
+    <div class="grid gap-2">
+        <Label :for="id">{{ label }}</Label>
+        <p v-if="hint" class="text-xs text-muted-foreground">{{ hint }}</p>
+
+        <div class="overflow-hidden rounded-md border border-border">
+            <pre
+                class="border-b border-border bg-muted/60 px-3 py-2 font-mono text-sm select-none"
+                aria-hidden="true"
+                >{{ openLine }}</pre
+            >
+            <textarea
+                v-if="!readonly"
+                ref="textareaRef"
+                :id="id"
+                :name="name"
+                v-model="body"
+                :rows="rows"
+                :required="required"
+                class="w-full resize-y border-0 bg-background px-3 py-2 font-mono text-sm leading-relaxed whitespace-pre focus:ring-0 focus:outline-none"
+                spellcheck="false"
+                @keydown="onEditorKeydown"
+            />
+            <pre
+                v-else
+                class="min-h-[6rem] whitespace-pre-wrap bg-background px-3 py-2 font-mono text-sm"
+                >{{ modelValue }}</pre
+            >
+            <pre
+                class="border-t border-border bg-muted/60 px-3 py-2 font-mono text-sm select-none"
+                aria-hidden="true"
+                >{{ closeLine }}</pre
+            >
+        </div>
+
+        <InputError :message="error" />
+    </div>
+</template>
+
+resources/js/components/forms/NewsFields.vue:
+<script setup lang="ts">
+import InputError from '@/components/forms/InputError.vue';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import type { NewsAdminEdit } from '@/types/news';
+
+type Props = {
+    errors: Partial<
+        Record<'title' | 'image' | 'status' | 'content', string | undefined>
+    >;
+    news?: NewsAdminEdit;
+};
+
+defineProps<Props>();
+
+const areaClass =
+    'w-full rounded-md border border-border bg-background p-2 text-sm';
+
+const statusValue = (news?: NewsAdminEdit) => news?.status ?? 'PUBLISHED';
+</script>
+
+<template>
+    <div class="grid gap-2">
+        <Label for="title">Заголовок</Label>
+        <Input
+            id="title"
+            name="title"
+            required
+            maxlength="255"
+            :default-value="news?.title ?? ''"
+        />
+        <InputError :message="errors.title" />
+    </div>
+
+    <div class="grid gap-2">
+        <Label for="image">Изображение</Label>
+        <img
+            v-if="news?.image_url"
+            :src="news.image_url"
+            :alt="news.title"
+            class="max-h-48 w-full rounded-md border border-border object-cover"
+        />
+        <Input
+            id="image"
+            name="image"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+        />
+        <p class="text-xs text-muted-foreground">
+            <template v-if="news?.image_url">
+                JPEG, PNG, WebP или GIF, до 5 МБ. Пустое поле — не менять.
+            </template>
+            <template v-else>
+                JPEG, PNG, WebP или GIF, до 5 МБ.
+            </template>
+        </p>
+        <label
+            v-if="news?.image_url"
+            class="flex items-center gap-2 text-sm"
+        >
+            <input
+                type="checkbox"
+                name="remove_image"
+                value="1"
+                class="rounded border-border"
+            />
+            Удалить текущее изображение
+        </label>
+        <InputError :message="errors.image" />
+    </div>
+
+    <div class="grid gap-2">
+        <Label for="status">Статус</Label>
+        <select
+            id="status"
+            name="status"
+            class="h-10 w-full rounded-md border border-border bg-background px-3 text-sm"
+            :defaultValue="statusValue(news)"
+        >
+            <option value="PUBLISHED" :selected="statusValue(news) === 'PUBLISHED'">
+                Опубликовано
+            </option>
+            <option value="DRAFT" :selected="statusValue(news) === 'DRAFT'">
+                Черновик
+            </option>
+            <option value="HIDDEN" :selected="statusValue(news) === 'HIDDEN'">
+                Скрыто
+            </option>
+            <option value="ARCHIVED" :selected="statusValue(news) === 'ARCHIVED'">
+                В архиве
+            </option>
+        </select>
+        <InputError :message="errors.status" />
+    </div>
+
+    <div class="grid gap-2">
+        <Label for="content">Текст</Label>
+        <textarea
+            id="content"
+            name="content"
+            required
+            rows="8"
+            :class="areaClass"
+            :defaultValue="news?.content ?? ''"
+        >{{ news?.content ?? '' }}</textarea>
+        <InputError :message="errors.content" />
+    </div>
+</template>
+
+resources/js/components/forms/TaskFields.vue:
+<script setup lang="ts">
+import CodeFunctionEditor from '@/components/forms/CodeFunctionEditor.vue';
+import InputError from '@/components/forms/InputError.vue';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { computed, ref, watch } from 'vue';
+import { normalizeParameters } from '@/lib/taskSolutionCode';
+
+export type TaskFieldValues = {
+    title?: string;
+    description?: string;
+    content?: string;
+    function_parameters?: string;
+    sample_input?: string | null;
+    reference_code?: string;
+    answer?: string;
+    status?: string;
+};
+
+type Props = {
+    errors: Partial<Record<string, string | undefined>>;
+    values?: TaskFieldValues;
+    variant?: 'full' | 'approval';
+    requireReference?: boolean;
+    showStatus?: boolean;
+};
+
+const props = withDefaults(defineProps<Props>(), {
+    variant: 'full',
+    requireReference: false,
+    showStatus: false,
+    values: undefined,
+});
+
+const functionParameters = ref(
+    normalizeParameters(props.values?.function_parameters ?? 'input'),
+);
+
+watch(
+    () => props.values?.function_parameters,
+    (value) => {
+        if (value !== undefined) {
+            functionParameters.value = normalizeParameters(value);
+        }
+    },
+);
+
+const signatureParameters = computed(() =>
+    functionParameters.value.trim() === ''
+        ? 'input'
+        : functionParameters.value,
+);
+
+const areaClass =
+    'w-full rounded-md border border-border bg-background p-3 text-sm';
+</script>
+
+<template>
+    <template v-if="variant === 'approval'">
+        <p class="text-xs text-muted-foreground">
+            Сигнатура <code class="text-xs">solve</code> и примеры ввода/вывода
+            задаются ниже. В коде редактируется только тело функции.
+        </p>
+
+        <div class="grid gap-2">
+            <Label for="function_parameters">Параметры функции</Label>
+            <Input
+                id="function_parameters"
+                v-model="functionParameters"
+                name="function_parameters"
+                placeholder="a, b"
+                class="font-mono"
+            />
+            <InputError :message="errors.function_parameters" />
+        </div>
+
+        <div class="grid gap-2">
+            <Label for="sample_input">Пример входных данных</Label>
+            <textarea
+                id="sample_input"
+                name="sample_input"
+                rows="3"
+                :class="areaClass"
+            >{{ values?.sample_input ?? '' }}</textarea>
+            <InputError :message="errors.sample_input" />
+        </div>
+
+        <CodeFunctionEditor
+            :parameters="signatureParameters"
+            :model-value="values?.reference_code ?? ''"
+            label="Тело эталонного решения"
+            hint="Без export function — только строки внутри фигурных скобок."
+            :rows="10"
+            :error="errors.reference_code"
+        />
+
+        <div class="grid gap-2">
+            <Label for="answer">Пример выходных данных</Label>
+            <textarea id="answer" name="answer" rows="4" :class="areaClass">{{
+                values?.answer ?? ''
+            }}</textarea>
+            <InputError :message="errors.answer" />
+        </div>
+    </template>
+
+    <template v-else>
+        <div class="grid gap-2">
+            <Label for="title">Название</Label>
+            <Input
+                id="title"
+                name="title"
+                required
+                maxlength="255"
+                :default-value="values?.title"
+            />
+            <InputError :message="errors.title" />
+        </div>
+
+        <div class="grid gap-2">
+            <Label for="description">Краткое описание</Label>
+            <Input
+                id="description"
+                name="description"
+                required
+                maxlength="255"
+                :default-value="values?.description"
+            />
+            <InputError :message="errors.description" />
+        </div>
+
+        <div class="grid gap-2">
+            <Label for="content">Условие / задание</Label>
+            <textarea
+                id="content"
+                name="content"
+                required
+                rows="10"
+                :class="areaClass"
+                :default-value="values?.content"
+            />
+            <InputError :message="errors.content" />
+        </div>
+
+        <div class="grid gap-2">
+            <Label for="function_parameters">Параметры функции solve</Label>
+            <p class="text-xs text-muted-foreground">
+                Имена через запятую, например: <code>a, b</code> или
+                <code>input</code>.
+            </p>
+            <Input
+                id="function_parameters"
+                v-model="functionParameters"
+                name="function_parameters"
+                required
+                placeholder="input"
+                class="font-mono"
+            />
+            <InputError :message="errors.function_parameters" />
+        </div>
+
+        <div class="grid gap-2">
+            <Label for="sample_input">Пример входных данных</Label>
+            <p class="text-xs text-muted-foreground">
+                Для модератора и генерации автотестов (не показывается при
+                решении как ответ).
+            </p>
+            <textarea
+                id="sample_input"
+                name="sample_input"
+                rows="3"
+                :class="areaClass"
+                :default-value="values?.sample_input ?? ''"
+            />
+            <InputError :message="errors.sample_input" />
+        </div>
+
+        <CodeFunctionEditor
+            :parameters="signatureParameters"
+            :model-value="values?.reference_code ?? ''"
+            label="Тело эталонного решения"
+            :required="requireReference"
+            :rows="8"
+            :error="errors.reference_code"
+        />
+        <p v-if="$slots['reference-hint']" class="text-xs text-muted-foreground -mt-1">
+            <slot name="reference-hint" />
+        </p>
+
+        <div class="grid gap-2">
+            <Label for="answer">Пример выходных данных</Label>
+            <p class="text-xs text-muted-foreground">
+                <slot name="answer-hint">
+                    Ожидаемый результат для примера входа (и для ИИ-тестов).
+                </slot>
+            </p>
+            <textarea
+                id="answer"
+                name="answer"
+                required
+                rows="4"
+                :class="areaClass"
+                :default-value="values?.answer"
+            />
+            <InputError :message="errors.answer" />
+        </div>
+
+        <div v-if="showStatus" class="grid gap-2">
+            <Label for="status">Статус</Label>
+            <select
+                id="status"
+                name="status"
+                class="h-10 w-full rounded-md border border-border bg-background px-3 text-sm"
+                :default-value="values?.status ?? 'APPROVED'"
+            >
+                <option value="APPROVED">Опубликован</option>
+                <option value="CREATED">На рассмотрении</option>
+                <option value="REJECTED">Отклонён</option>
+                <option value="ARCHIVED">В архиве</option>
+            </select>
+            <InputError :message="errors.status" />
+        </div>
+    </template>
+</template>
+
+resources/js/components/shared/CommentThread.vue:
+<script setup lang="ts">
+import { Form, Link } from '@inertiajs/vue3';
+import { ref } from 'vue';
+import CommentaryLikeController from '@/actions/App/Http/Controllers/Commentary/LikeController';
+import InputError from '@/components/forms/InputError.vue';
+import LikeButton from '@/components/shared/LikeButton.vue';
+import { Button } from '@/components/ui/button';
+import { formatDateTime } from '@/lib/format';
+import { login } from '@/routes';
+import type { CommentNode } from '@/types/comment';
+import type { FormBindingProps } from '@/types/form';
+
+type Props = {
+    comments: CommentNode[];
+    commentForm: FormBindingProps;
+    canReply?: boolean;
+    canLike?: boolean;
+    canInteract?: boolean;
+    depth?: number;
+    section?: boolean;
+    title?: string;
+    compact?: boolean;
+    preserveScroll?: boolean;
+    showLoginPrompt?: boolean;
+    fieldLabel?: string;
+    fieldId?: string;
+};
+
+const props = withDefaults(defineProps<Props>(), {
+    depth: 0,
+    canLike: false,
+    section: false,
+    compact: false,
+    preserveScroll: false,
+    showLoginPrompt: true,
+    fieldLabel: 'Комментарий',
+    fieldId: 'root-comment',
+});
+
+const replyToId = ref<string | null>(null);
+const showRootForm = ref(false);
+
+const mayReply = () => props.canInteract ?? props.canReply ?? false;
+const mayLike = () => props.canInteract ?? props.canLike ?? false;
+
+function toggleReply(id: string) {
+    replyToId.value = replyToId.value === id ? null : id;
+}
+</script>
+
+<template>
+    <div :class="section ? (compact ? 'space-y-4' : 'space-y-6') : undefined">
+        <component
+            :is="compact ? 'h3' : 'h2'"
+            v-if="section && title"
+            :class="compact ? 'text-sm font-medium' : 'text-xl font-semibold'"
+        >
+            {{ title }}
+        </component>
+
+        <ul
+            v-if="comments.length"
+            class="space-y-4"
+            :class="depth > 0 ? '' : 'space-y-5'"
+        >
+            <li
+                v-for="comment in comments"
+                :key="comment.id"
+                class="list-none"
+                :class="depth > 0 ? 'space-y-2' : ''"
+            >
+                <component
+                    :is="depth === 0 ? 'article' : 'div'"
+                    :class="
+                        depth === 0
+                            ? 'space-y-2 rounded-xl border-2 border-border/80 bg-card/40 p-4 text-sm shadow-sm'
+                            : 'space-y-2 text-sm'
+                    "
+                >
+                    <div class="space-y-1">
+                        <div
+                            class="flex flex-wrap items-center justify-between gap-2"
+                        >
+                            <p class="text-xs text-muted-foreground">
+                                {{ comment.author ?? '—' }}
+                                <span v-if="comment.created_at" class="ml-2">
+                                    {{ formatDateTime(comment.created_at) }}
+                                </span>
+                            </p>
+                            <LikeButton
+                                :likes_count="comment.likes_count ?? 0"
+                                :liked="comment.liked ?? false"
+                                :can-like="mayLike()"
+                                :like-form="
+                                    mayLike()
+                                        ? CommentaryLikeController.toggle.form(
+                                              comment.id,
+                                          )
+                                        : undefined
+                                "
+                            />
+                        </div>
+                        <p class="whitespace-pre-wrap">
+                            {{ comment.content }}
+                        </p>
+                        <button
+                            v-if="mayReply()"
+                            type="button"
+                            class="text-xs text-muted-foreground underline"
+                            @click="toggleReply(comment.id)"
+                        >
+                            {{
+                                replyToId === comment.id
+                                    ? 'Отмена'
+                                    : 'Ответить'
+                            }}
+                        </button>
+                    </div>
+
+                    <Form
+                        v-if="mayReply() && replyToId === comment.id"
+                        v-bind="commentForm"
+                        reset-on-success
+                        class="flex flex-col gap-2"
+                        :class="
+                            depth === 0 ? 'border-t border-border pt-3' : ''
+                        "
+                        v-slot="{ errors, processing }"
+                        @success="replyToId = null"
+                    >
+                        <input
+                            type="hidden"
+                            name="parent_id"
+                            :value="comment.id"
+                        />
+                        <textarea
+                            name="content"
+                            required
+                            rows="3"
+                            maxlength="2000"
+                            class="w-full border border-border bg-background p-2 text-sm"
+                            placeholder="Ответ"
+                        />
+                        <InputError :message="errors.content" />
+                        <Button
+                            type="submit"
+                            :disabled="processing"
+                            size="sm"
+                            class="w-fit"
+                        >
+                            Отправить
+                        </Button>
+                    </Form>
+
+                    <div
+                        v-if="comment.children.length"
+                        class="mt-3 border-l border-border pl-4"
+                    >
+                        <CommentThread
+                            :comments="comment.children"
+                            :comment-form="commentForm"
+                            :can-reply="mayReply()"
+                            :can-like="mayLike()"
+                            :depth="depth + 1"
+                        />
+                    </div>
+                </component>
+            </li>
+        </ul>
+
+        <p
+            v-if="section && comments.length === 0"
+            class="text-sm text-muted-foreground"
+        >
+            Пока нет комментариев.
+        </p>
+
+        <div
+            v-if="section && canInteract"
+            :class="compact ? 'space-y-2' : 'border-t border-border pt-6'"
+        >
+            <Button
+                v-if="!showRootForm"
+                type="button"
+                variant="outline"
+                :size="compact ? 'sm' : 'default'"
+                @click="showRootForm = true"
+            >
+                Написать комментарий
+            </Button>
+
+            <Form
+                v-else
+                v-bind="commentForm"
+                reset-on-success
+                class="flex flex-col gap-2"
+                :class="compact ? '' : 'gap-3'"
+                :preserve-scroll="preserveScroll"
+                v-slot="{ errors, processing }"
+                @success="showRootForm = false"
+            >
+                <label class="text-sm font-medium" :for="fieldId">
+                    {{ fieldLabel }}
+                </label>
+                <textarea
+                    :id="fieldId"
+                    v-focus
+                    name="content"
+                    required
+                    :rows="compact ? 3 : 4"
+                    maxlength="2000"
+                    class="w-full border border-border bg-background p-2 text-sm"
+                    placeholder="Текст комментария"
+                />
+                <InputError :message="errors.content" />
+                <div class="flex flex-wrap gap-2">
+                    <Button
+                        type="submit"
+                        :disabled="processing"
+                        :size="compact ? 'sm' : 'default'"
+                        class="w-fit"
+                    >
+                        Отправить
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        :size="compact ? 'sm' : 'default'"
+                        @click="showRootForm = false"
+                    >
+                        Отмена
+                    </Button>
+                </div>
+            </Form>
+        </div>
+        <p
+            v-else-if="section && showLoginPrompt"
+            class="text-sm text-muted-foreground"
+            :class="compact ? '' : 'border-t border-border pt-6'"
+        >
+            <Link :href="login()" class="underline">Войдите</Link>, чтобы
+            оставить комментарий.
+        </p>
+    </div>
+</template>
+
+resources/js/components/shared/LikeButton.vue:
+<script setup lang="ts">
+import { Form } from '@inertiajs/vue3';
+import { Heart } from '@lucide/vue';
+import type { LikeMeta } from '@/types/likeable';
+import type { FormBindingProps } from '@/types/form';
+
+type Props = LikeMeta & {
+    canLike: boolean;
+    likeForm?: FormBindingProps;
+};
+
+defineProps<Props>();
+</script>
+
+<template>
+    <Form
+        v-if="canLike && likeForm"
+        v-bind="likeForm"
+        class="inline-flex"
+        preserve-scroll
+    >
+        <button
+            type="submit"
+            class="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+            :class="liked ? 'text-rose-500 hover:text-rose-500' : ''"
+            :title="liked ? 'Убрать лайк' : 'Нравится'"
+        >
+            <Heart class="size-3.5" :class="liked ? 'fill-current' : ''" />
+            <span>{{ likes_count }}</span>
+        </button>
+    </Form>
+    <span
+        v-else
+        class="inline-flex items-center gap-1 text-xs text-muted-foreground"
+        title="Лайки"
+    >
+        <Heart class="size-3.5" />
+        <span>{{ likes_count }}</span>
+    </span>
+</template>
+
+resources/js/components/shared/ListFilters.vue:
+<script setup lang="ts">
+import { Form, Link } from '@inertiajs/vue3';
+import { ChevronDown } from '@lucide/vue';
+import { computed } from 'vue';
+import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import type { FormBindingProps } from '@/types/form';
+import type { LinkComponentBaseProps } from '@inertiajs/core';
+
+export type ListSortOption = { value: string; label: string };
+
+type Props = {
+    form: FormBindingProps;
+    search: string;
+    sort: string;
+    sortOptions: ListSortOption[];
+    sortHref: (value: string) => LinkComponentBaseProps['href'];
+    resetHref: LinkComponentBaseProps['href'];
+};
+
+const props = defineProps<Props>();
+
+const sortLabel = computed(
+    () =>
+        props.sortOptions.find((o) => o.value === props.sort)?.label ??
+        'Сортировка',
+);
+</script>
+
+<template>
+    <div class="mb-8 flex flex-wrap items-center gap-3">
+        <Form
+            v-bind="form"
+            class="flex min-w-0 flex-1 flex-wrap items-center gap-3"
+        >
+            <input type="hidden" name="sort" :value="sort" />
+            <Input
+                type="search"
+                name="search"
+                placeholder="Поиск по названию"
+                class="h-10 min-w-[12rem] flex-1 md:max-w-xl"
+                :default-value="search"
+            />
+            <Button
+                type="submit"
+                variant="secondary"
+                class="h-10 shrink-0 px-5"
+            >
+                Найти
+            </Button>
+            <Link
+                v-if="search !== ''"
+                :href="resetHref"
+                class="shrink-0 text-sm text-muted-foreground underline hover:text-foreground"
+            >
+                Сбросить
+            </Link>
+        </Form>
+
+        <DropdownMenu>
+            <DropdownMenuTrigger as-child>
+                <Button
+                    variant="outline"
+                    class="h-10 shrink-0 gap-2 border-2"
+                >
+                    {{ sortLabel }}
+                    <ChevronDown class="size-4 opacity-70" />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" class="min-w-44">
+                <DropdownMenuItem
+                    v-for="option in sortOptions"
+                    :key="option.value"
+                    as-child
+                >
+                    <Link
+                        :href="sortHref(option.value)"
+                        preserve-scroll
+                        class="w-full cursor-pointer"
+                        :class="
+                            sort === option.value
+                                ? 'font-medium text-primary'
+                                : ''
+                        "
+                    >
+                        {{ option.label }}
+                    </Link>
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    </div>
+</template>
+
+resources/js/components/shared/ConfirmDeleteDialog.vue:
+<script setup lang="ts">
+import { Form } from '@inertiajs/vue3';
+import type { FormBindingProps } from '@/types/form';
+import { ref } from 'vue';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+
+type Props = {
+    form: FormBindingProps;
+    title: string;
+    description?: string;
+    triggerLabel?: string;
+    confirmLabel?: string;
+    size?: 'default' | 'sm' | 'lg' | 'icon';
+};
+
+withDefaults(defineProps<Props>(), {
+    description: 'Это действие нельзя отменить.',
+    triggerLabel: 'Удалить',
+    confirmLabel: 'Удалить',
+    size: 'default',
+});
+
+const open = ref(false);
+</script>
+
+<template>
+    <Dialog v-model:open="open">
+        <DialogTrigger as-child>
+            <Button variant="destructive" :size="size">
+                {{ triggerLabel }}
+            </Button>
+        </DialogTrigger>
+        <DialogContent>
+            <Form v-bind="form" v-slot="{ processing }" @success="open = false">
+                <DialogHeader>
+                    <DialogTitle>{{ title }}</DialogTitle>
+                    <DialogDescription>{{ description }}</DialogDescription>
+                </DialogHeader>
+                <DialogFooter class="gap-2 sm:justify-end">
+                    <DialogClose as-child>
+                        <Button type="button" variant="outline">
+                            Отмена
+                        </Button>
+                    </DialogClose>
+                    <Button
+                        type="submit"
+                        variant="destructive"
+                        :disabled="processing"
+                    >
+                        {{ confirmLabel }}
+                    </Button>
+                </DialogFooter>
+            </Form>
+        </DialogContent>
+    </Dialog>
+</template>
+
+resources/js/components/layout/PageLayout.vue:
+<script setup lang="ts">
+withDefaults(
+    defineProps<{
+        title?: string;
+        description?: string;
+        narrow?: boolean;
+    }>(),
+    { narrow: false },
+);
+</script>
+
+<template>
+    <div
+        class="mx-auto w-full px-6 py-10 lg:px-10 lg:py-12"
+        :class="narrow ? 'max-w-4xl' : 'max-w-[90rem]'"
+    >
+        <header
+            v-if="title"
+            class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+        >
+            <div>
+                <h1 class="text-3xl font-bold tracking-tight lg:text-4xl">
+                    {{ title }}
+                </h1>
+                <p
+                    v-if="description"
+                    class="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground"
+                >
+                    {{ description }}
+                </p>
+            </div>
+            <div v-if="$slots.actions" class="flex shrink-0 flex-wrap gap-2">
+                <slot name="actions" />
+            </div>
+        </header>
+        <slot />
+    </div>
+</template>
+
+resources/js/components/shell/AppHeader.vue:
+<script setup lang="ts">
+import { Form, Link, usePage } from '@inertiajs/vue3';
+import {
+    ClipboardList,
+    Code2,
+    ListChecks,
+    LogOut,
+    Menu,
+    Swords,
+    User,
+} from '@lucide/vue';
+import { computed } from 'vue';
+import SessionController from '@/actions/App/Http/Controllers/Auth/SessionController';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
+import { useCurrentUrl } from '@/composables/useCurrentUrl';
+import { index as adminIndex } from '@/routes/admin';
+import { home, login, register } from '@/routes';
+import { index as news } from '@/routes/news';
+import { index as settingsIndex } from '@/routes/settings';
+import { index as mySolutionsIndex } from '@/routes/user/solutions';
+import { index as taskApplicationsIndex } from '@/routes/task-applications';
+import { index as moderationApplicationsIndex } from '@/routes/task-applications/moderation';
+import { index as tasks } from '@/routes/tasks';
+import type { InertiaLinkProps } from '@inertiajs/vue3';
+
+const page = usePage();
+const auth = computed(() => page.props.auth);
+const { whenCurrentUrl } = useCurrentUrl();
+
+const navLinkClass = (href: NonNullable<InertiaLinkProps['href']>) => [
+    'text-sm transition-colors',
+    whenCurrentUrl(
+        href,
+        'text-primary font-medium',
+        'text-muted-foreground hover:text-foreground',
+    ),
+];
+</script>
+
+<template>
+    <header
+        class="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-md"
+    >
+        <div
+            class="mx-auto flex h-16 w-full max-w-[90rem] items-center justify-between gap-4 px-6 lg:px-10"
+        >
+            <Link
+                :href="home()"
+                class="group flex items-center gap-2 text-sm font-semibold tracking-tight"
+            >
+                <span
+                    class="flex size-8 items-center justify-center rounded-md border border-primary/30 bg-primary/15 text-primary transition group-hover:bg-primary/25"
+                >
+                    <Swords class="size-4" />
+                </span>
+                <span>
+                    <span class="text-primary">Plexor</span
+                    ><span class="text-foreground">BG</span>
+                </span>
+            </Link>
+
+            <nav class="hidden items-center gap-8 sm:flex">
+            <Link :href="home()" :class="navLinkClass(home())">Главная</Link>
+            <Link :href="news()" :class="navLinkClass(news())">Новости</Link>
+            <Link :href="tasks()" :class="navLinkClass(tasks())">
+                Тренажёры
+            </Link>
+            <Link
+                v-if="auth.isAdmin"
+                :href="adminIndex()"
+                :class="navLinkClass(adminIndex())"
+            >
+                Админ
+            </Link>
+        </nav>
+
+        <div class="flex items-center gap-2">
+            <template v-if="auth.user">
+                <DropdownMenu>
+                    <DropdownMenuTrigger
+                        class="rounded-md border border-border/80 px-3 py-1.5 text-sm text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                    >
+                        {{ auth.user.login }}
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" class="w-48">
+                        <DropdownMenuLabel
+                            class="px-2 py-1 text-xs text-muted-foreground"
+                        >
+                            {{ auth.user.email }}
+                        </DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuGroup>
+                            <DropdownMenuItem :as-child="true">
+                                <Link
+                                    class="cursor-pointer"
+                                    :href="settingsIndex()"
+                                >
+                                    <User class="mr-2 h-4 w-4" />
+                                    Профиль
+                                </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem :as-child="true">
+                                <Link
+                                    class="cursor-pointer"
+                                    :href="mySolutionsIndex()"
+                                >
+                                    <Code2 class="mr-2 h-4 w-4" />
+                                    Мои решения
+                                </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                v-if="!auth.isAdmin"
+                                :as-child="true"
+                            >
+                                <Link
+                                    class="cursor-pointer"
+                                    :href="taskApplicationsIndex()"
+                                >
+                                    <ClipboardList class="mr-2 h-4 w-4" />
+                                    Мои заявки
+                                </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                v-if="auth.isModerator"
+                                :as-child="true"
+                            >
+                                <Link
+                                    class="cursor-pointer"
+                                    :href="moderationApplicationsIndex()"
+                                >
+                                    <ListChecks class="mr-2 h-4 w-4" />
+                                    Модерация заявок
+                                </Link>
+                            </DropdownMenuItem>
+                        </DropdownMenuGroup>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem :as-child="true">
+                            <Form
+                                v-bind="SessionController.destroy.form()"
+                                class="w-full"
+                                v-slot="{ processing }"
+                            >
+                                <button
+                                    type="submit"
+                                    class="flex w-full cursor-pointer items-center px-2 py-1.5 text-sm"
+                                    :disabled="processing"
+                                >
+                                    <LogOut class="mr-2 h-4 w-4" />
+                                    Выход
+                                </button>
+                            </Form>
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </template>
+            <template v-else>
+                <Link
+                    :href="login()"
+                    class="hidden text-sm text-muted-foreground hover:text-foreground sm:inline"
+                >
+                    Вход
+                </Link>
+                <Button
+                    as-child
+                    size="sm"
+                    class="shadow-sm shadow-primary/20"
+                >
+                    <Link :href="register()">Присоединиться</Link>
+                </Button>
+            </template>
+
+            <details class="relative sm:hidden">
+                <summary
+                    class="cursor-pointer list-none rounded-md border border-border p-2 text-muted-foreground"
+                >
+                    <Menu class="size-5" />
+                </summary>
+                <div
+                    class="absolute right-0 z-50 mt-2 flex w-44 flex-col gap-2 rounded-md border bg-background p-2 text-sm shadow-lg"
+                >
+                    <Link :href="home()">Главная</Link>
+                    <Link :href="news()">Новости</Link>
+                    <Link :href="tasks()">Тренажёры</Link>
+                    <Link v-if="auth.isAdmin" :href="adminIndex()">
+                        Админ
+                    </Link>
+                    <template v-if="!auth.user">
+                        <Link :href="login()">Вход</Link>
+                        <Link :href="register()" class="text-primary">
+                            Присоединиться
+                        </Link>
+                    </template>
+                </div>
+            </details>
+        </div>
+        </div>
+    </header>
+</template>
+
+resources/js/pages/auth/Login.vue:
+<script setup lang="ts">
+import { Form, Head } from '@inertiajs/vue3';
+import SessionController from '@/actions/App/Http/Controllers/Auth/SessionController';
+import InputError from '@/components/forms/InputError.vue';
+import PasswordInput from '@/components/forms/PasswordInput.vue';
+import TextLink from '@/components/forms/TextLink.vue';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { register } from '@/routes';
+
+defineOptions({
+    layout: {
+        title: 'Вход',
+        description: 'Email или логин и пароль',
+    },
+});
+</script>
+
+<template>
+    <Head title="Вход" />
+
+    <Form
+        v-bind="SessionController.store.form()"
+        :reset-on-success="['password']"
+        class="flex flex-col gap-6"
+        v-slot="{ errors, processing }"
+    >
+        <div class="grid gap-2">
+            <Label for="identifier">Email or login</Label>
+            <Input
+                id="identifier"
+                type="text"
+                name="identifier"
+                required
+                autofocus
+                autocomplete="username"
+                placeholder="Email or login"
+            />
+            <InputError :message="errors.identifier" />
+        </div>
+
+        <div class="grid gap-2">
+            <Label for="password">Password</Label>
+            <PasswordInput
+                id="password"
+                name="password"
+                required
+                autocomplete="current-password"
+                placeholder="Password"
+            />
+            <InputError :message="errors.password" />
+        </div>
+
+        <div class="flex items-center gap-2">
+            <input
+                id="remember"
+                type="checkbox"
+                name="remember"
+                value="1"
+                class="size-4 rounded border-input"
+            />
+            <Label for="remember" class="font-normal">Remember me</Label>
+        </div>
+
+        <Button type="submit" class="w-full" :disabled="processing">
+            Log in
+        </Button>
+
+        <p class="text-center text-sm text-muted-foreground">
+            Don't have an account?
+            <TextLink :href="register()">Sign up</TextLink>
+        </p>
+    </Form>
+</template>
+
+resources/js/pages/profile/Solutions.vue:
+<script setup lang="ts">
+import { Head, Link } from '@inertiajs/vue3';
+import PageLayout from '@/components/layout/PageLayout.vue';
+import { pagePanelClass } from '@/lib/layout';
+import { formatDateTime } from '@/lib/format';
+import { show as taskShow } from '@/routes/tasks';
+
+type SolutionItem = {
+    id: string;
+    code: string | null;
+    created_at: string | null;
+    task_id: string;
+    task_title: string | null;
+};
+
+type Props = {
+    solutions: SolutionItem[];
+};
+
+defineProps<Props>();
+
+</script>
+
+<template>
+    <Head title="Мои решения" />
+
+    <PageLayout
+        narrow
+        title="Мои решения"
+        description="Все опубликованные решения тренажёров."
+    >
+        <div :class="pagePanelClass">
+            <p
+                v-if="solutions.length === 0"
+                class="border border-border px-4 py-8 text-center text-sm text-muted-foreground"
+            >
+                Вы ещё не отправляли решения.
+            </p>
+
+            <ul
+                v-else
+                class="divide-y divide-border border border-border text-sm"
+            >
+                <li
+                    v-for="item in solutions"
+                    :key="item.id"
+                    class="space-y-2 px-4 py-4"
+                >
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-2"
+                    >
+                        <Link
+                            v-if="item.task_title"
+                            :href="
+                                taskShow(item.task_id, {
+                                    query: { tab: 'solutions' },
+                                })
+                            "
+                            class="font-medium text-primary underline"
+                        >
+                            {{ item.task_title }}
+                        </Link>
+                        <span class="text-xs text-muted-foreground">{{
+                            formatDateTime(item.created_at)
+                        }}</span>
+                    </div>
+                    <pre
+                        class="max-h-48 overflow-auto rounded-md border border-border bg-muted/30 p-3 font-mono text-xs whitespace-pre-wrap"
+                        >{{ item.code ?? '' }}</pre
+                    >
+                </li>
+            </ul>
+        </div>
+    </PageLayout>
+</template>

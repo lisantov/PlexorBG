@@ -23,9 +23,14 @@ const props = defineProps<{
                 v-bind="NewsController.update.form(props.news.id)"
                 class="flex flex-col gap-4"
                 enctype="multipart/form-data"
+                set-defaults-on-success
                 v-slot="{ errors, processing }"
             >
-                <NewsFields :errors="errors" :news="news" />
+                <NewsFields
+                    :key="news.id"
+                    :errors="errors"
+                    :news="news"
+                />
 
                 <div class="flex flex-wrap gap-4">
                     <Button type="submit" :disabled="processing"

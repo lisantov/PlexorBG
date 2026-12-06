@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Создаёт таблицы ролей и пользователей.
+     * Роли и учётные записи (базовая доменная схема auth).
      */
     public function up(): void
     {

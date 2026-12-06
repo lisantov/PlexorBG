@@ -7,15 +7,25 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Создаёт таблицу тренажёров (задач).
+     * Новости, тренажёры и полиморфные запросы (requests).
      */
     public function up(): void
     {
+        Schema::create('news', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->foreignUuid('author_id')->constrained('users');
+            $table->string('title', 255);
+            $table->text('content');
+            $table->string('image_path')->nullable();
+            $table->enum('status', ['PUBLISHED', 'DRAFT', 'HIDDEN', 'ARCHIVED'])->default('PUBLISHED');
+            $table->timestamps();
+        });
+
         Schema::create('tasks', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('user_id')->constrained();
-            $table->string('title', length: 255);
-            $table->string('description', length: 255);
+            $table->string('title', 255);
+            $table->string('description', 255);
             $table->text('content');
             $table->text('reference_code')->nullable();
             $table->string('function_parameters', 255)->default('input');
@@ -28,13 +38,19 @@ return new class extends Migration
             $table->timestamp('tests_generated_at')->nullable();
             $table->timestamps();
         });
+
+        Schema::create('requests', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->uuidMorphs('object');
+            $table->text('content');
+            $table->timestamps();
+        });
     }
 
-    /**
-     * Удаляет таблицу тренажёров.
-     */
     public function down(): void
     {
+        Schema::dropIfExists('requests');
         Schema::dropIfExists('tasks');
+        Schema::dropIfExists('news');
     }
 };

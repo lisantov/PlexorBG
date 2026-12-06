@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Создаёт таблицы сессий решений и опубликованных решений.
+     * Сессии решений (с асинхронной проверкой Vitest) и опубликованные решения.
      */
     public function up(): void
     {
@@ -17,6 +17,16 @@ return new class extends Migration
             $table->foreignUuid('user_id')->constrained();
             $table->enum('status', ['IN_PROGRESS', 'CANCELLED', 'FINISHED'])->default('IN_PROGRESS');
             $table->text('payload');
+            $table->enum('verification_status', [
+                'none',
+                'pending',
+                'running',
+                'passed',
+                'failed',
+                'error',
+            ])->default('none');
+            $table->json('verification_report')->nullable();
+            $table->timestamp('verification_checked_at')->nullable();
             $table->timestamps();
         });
 
@@ -30,9 +40,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Удаляет таблицы решений.
-     */
     public function down(): void
     {
         Schema::dropIfExists('solutions');

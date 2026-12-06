@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Создаёт полиморфную таблицу комментариев.
+     * Комментарии и лайки (полиморфные связи).
      */
     public function up(): void
     {
@@ -22,13 +22,20 @@ return new class extends Migration
 
             $table->index(['commentable_type', 'commentable_id']);
         });
+
+        Schema::create('likes', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->foreignUuid('user_id')->constrained()->cascadeOnDelete();
+            $table->uuidMorphs('likeable');
+            $table->timestamps();
+
+            $table->unique(['user_id', 'likeable_type', 'likeable_id']);
+        });
     }
 
-    /**
-     * Удаляет таблицу комментариев.
-     */
     public function down(): void
     {
+        Schema::dropIfExists('likes');
         Schema::dropIfExists('commentaries');
     }
 };
